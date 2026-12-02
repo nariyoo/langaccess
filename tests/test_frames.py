@@ -33,10 +33,10 @@ def test_read_roster_needs_a_url_column(tmp_path):
 def test_to_frame_joins_on_requested_url_and_flags_the_weak_cell():
     pytest.importorskip('pandas')
     r1 = LA.Result(url='https://landed.gov/en', requested_url='https://a.gov',
-                   verdict='true_multilingual', languages=['English', 'Spanish'],
+                   classification='true_multilingual', languages=['English', 'Spanish'],
                    sector='government')
     r2 = LA.Result(url='https://b.org', requested_url='https://b.org',
-                   verdict='english_only', sector='nonprofit')
+                   classification='english_only', sector='nonprofit')
     df = LA.to_frame([r1, r2])
     assert list(df.columns) == list(LA.FRAME_COLUMNS)
     # the join key is the requested address, not where the browser landed
@@ -49,6 +49,6 @@ def test_to_frame_joins_on_requested_url_and_flags_the_weak_cell():
 
 def test_to_frame_accepts_the_dicts_to_dict_returns():
     pytest.importorskip('pandas')
-    r = LA.Result(url='https://a.org', requested_url='https://a.org', verdict='english_only')
+    r = LA.Result(url='https://a.org', requested_url='https://a.org', classification='english_only')
     df = LA.to_frame([r.to_dict()])
-    assert df.loc[0, 'verdict'] == 'english_only'
+    assert df.loc[0, 'classification'] == 'english_only'

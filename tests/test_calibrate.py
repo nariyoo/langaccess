@@ -29,15 +29,14 @@ class _R:
 # ------------------------------------------------------------------ the ladder
 def test_the_ladder_raises_the_clock_before_anything_else():
     """An exhausted clock makes every other figure meaningless: a site that ran out of time read one
-    page, so its depth describes the clock and not the machine, and its verdict describes neither."""
+    page, so its depth describes the clock and not the machine, and its classification describes neither."""
     plan = calibrate_plan([], 3)
     assert plan[0][0] < plan[1][0], 'the second rung does not give the site more clock'
 
 
 def test_concurrency_never_goes_up_along_the_ladder():
     """Raising concurrency on a busy machine makes each site slower and can push readings back into
-    clock_exhausted. A step that undoes itself is not one to take without somebody watching, so the
-    ladder only ever lowers it and the person is told to raise it by hand."""
+    clock_exhausted, so the ladder only lowers it and the person is told to raise it by hand."""
     concs = [c for _, c in calibrate_plan([], 3)]
     assert concs == sorted(concs, reverse=True), concs
 
@@ -80,7 +79,7 @@ def test_a_good_reading_is_accepted():
 
 def test_the_reading_carries_the_thresholds_it_was_judged_against():
     """So a calibration run under a lowered gate cannot be quoted as though it cleared the shipped
-    one. Same rule as the run itself."""
+    one."""
     got = calibrate_reading([_R(15, True) for _ in range(4)])
     assert got['min_median_pages'] == core.CAPTURE_MIN_MEDIAN_PAGES
     assert got['max_thin_share'] == core.CAPTURE_MAX_THIN_SHARE
@@ -111,9 +110,8 @@ def test_calibrate_refuses_an_empty_list_rather_than_opening_a_browser():
 
 
 def test_the_only_address_the_package_fetches_unasked_belongs_to_the_author():
-    """A demo target baked into a published tool is fetched once per person who installs it. That
-    load can only be spent on a site whose owner is in the room, so the constant is checked here
-    rather than left to whoever edits it next."""
+    """A demo target baked into a published tool is fetched once per person who installs it, so it
+    has to be a site whose owner agreed to that load."""
     from langaccess.cli import DEMO_URL
     assert DEMO_URL == 'https://nariyoo.com'
 

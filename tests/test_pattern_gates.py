@@ -1,41 +1,27 @@
 # -*- coding: utf-8 -*-
-"""Two standing gates over the wall, placeholder and widget patterns.
-
-Both were designed during the release round of 2026-08-02/03 and neither was built then. They are
-here because the
-patterns in this family have a history: every defect in it so far has been a pattern that reached
-one character further than it meant to, and every one of them was found by hand, late, and after a
-run of readings had already been taken under it.
+"""Standing gates over the wall, placeholder and widget patterns, whose usual defect is a pattern
+that matches one character further than it means to.
 
 THE BOUNDARY GATE, `test_no_alternative_matches_inside_a_longer_word`. For every alternative of the
 eight patterns, the shipped form and the same form with a left word boundary in front of it must
 match the same strings over `fixtures/pattern_boundary.json`, or the pair must be named in
-`INTENDED_DIFFERENCE` with the reason. Two defects are the class this is for. `parked (?:free
-)?(?:courtesy of|by)` shipped with no boundary, matched inside `sparked by`, and its only two
-matches over 44,284 corpus pages were live organization sites the instrument was calling
-unreachable. The bare word `captcha` matched inside `reCAPTCHA` in the footer sentence every
-GoDaddy, Wix and Squarespace contact page prints, and left 64 live organization pages unreachable.
-Both were fixed in the release; nothing stopped the third.
+`INTENDED_DIFFERENCE` with the reason. Examples of the class: `parked by` matching inside
+`sparked by`, and `captcha` matching inside `reCAPTCHA` in a common contact-form footer.
 
 THE RIGHT-HAND SIDE, `test_every_right_boundary_is_one_the_corpus_shows_the_need_for`. A left
-boundary says nothing about the character behind a match, and until 0.2.0 `security check` matched
-inside `security checklist` under both forms. Eleven alternatives of the three wall patterns now
-carry a right boundary, and this gate holds each of them to a committed sentence that the
-alternative would match without it, because a right boundary can only take matches away and one
-nobody can point at a string for is a catch given up for nothing.
+boundary says nothing about the character behind a match (`security check` inside `security
+checklist`). Every alternative carrying a right boundary is held to a committed sentence that it
+would match without it, because a right boundary can only take matches away.
 
 THE UNREACHABLE WARD, `test_the_ward_has_not_moved`. `unreachable` is the class that says a site was
-never read, and a pattern that widens moves live organization pages into it silently: the same
-release round converted 962 rows over 739 sites in that direction and 101 the other way, and both
-numbers had to be measured by hand before anyone could say whether the change was worth making. The
-gate freezes what the patterns catch over a synthetic corpus of pages, and when it fires it reports
-the two directions with the pages named, so a pattern change arrives in front of whoever made it as
-"this many pages became unreachable" instead of as a green suite. It is the reading-freeze gate's
-shape, applied to the one decision that gate cannot reach, because `is_wall` and `is_parked` run on
-a home read before any reading is taken.
+never read, and a pattern that widens moves live organization pages into it silently. The gate
+freezes what the patterns catch over a synthetic corpus of pages, and when it fires it reports the
+two directions with the pages named. It is the reading-freeze gate's shape, applied to the one
+decision that gate cannot reach, because `is_wall` and `is_parked` run on a home read before any
+reading is taken.
 
-WHY THE PAGES ARE INVENTED. The census render store is not distributed and nothing captured from an
-organization can be committed here. Every string in both corpora was written for this file.
+Nothing captured from an organization can be committed here; every string in both corpora was
+written for this file.
 """
 import hashlib
 import io
@@ -52,10 +38,9 @@ _BOUNDARY_PATH = os.path.join(_FIXTURE_DIR, 'pattern_boundary.json')
 _WARD_CORPUS_PATH = os.path.join(_FIXTURE_DIR, 'ward_corpus.json')
 _WARD_EXPECTED_PATH = os.path.join(_FIXTURE_DIR, 'ward_expected.json')
 
-# The eight patterns the boundary gate covers, by name. The names are transcribed and nothing else
-# is: the alternatives are split off the live compiled pattern, so an alternative added tomorrow is
-# covered without anybody adding it here, and a fixture for it has to be written before the suite
-# goes green again.
+# The eight patterns the boundary gate covers, by name. The alternatives are split off the live
+# compiled pattern, so a new alternative is covered automatically and needs a fixture before the
+# suite passes.
 GUARDED = ['PARKED_RX', 'PARKED_EXPIRED_RX', 'PARKED_SOON_RX', 'WALL_UNGATED_RX', 'WALL_GATED_RX',
            'WALL_NOTFOUND_RX', 'MT_RX', 'ROUTE_WIDGET']
 
@@ -65,15 +50,14 @@ GUARDED = ['PARKED_RX', 'PARKED_EXPIRED_RX', 'PARKED_SOON_RX', 'WALL_UNGATED_RX'
 LEFT_BOUNDARY = r'(?<![0-9A-Za-z_])'
 
 # Where the shipped form deliberately reaches inside a longer word, keyed by (constant, alternative)
-# and carrying the reason. The gate asks for an entry here instead of a boundary, and an entry is a
-# decision somebody wrote down.
+# and carrying the reason. The gate accepts an entry here instead of a boundary.
 #
 # `covered` is the half of the entry a person cannot get wrong by writing prose. It says whether the
 # PATTERN AS A WHOLE would still match the same strings with the boundary in front of this one
 # alternative, and the gate checks the claim rather than believing it. `covered` False means the
 # boundary would cost the pattern a real match and the reach is load-bearing; `covered` True means
 # another alternative catches the same string and the reach is redundant. An entry claiming the
-# wrong one fails, which is what keeps this from becoming a list of excuses.
+# wrong one fails.
 INTENDED_DIFFERENCE = {
     ('MT_RX', 'gtranslate'): {
         'covered': False,
@@ -112,11 +96,7 @@ INTENDED_DIFFERENCE = {
 
 
 def _split_alternatives(pattern):
-    """The top-level alternatives of a pattern: split on `|` outside every group and class.
-
-    Read off the compiled pattern rather than listed here, so nothing in this file is a copy of
-    something in `core.py` that can drift away from it.
-    """
+    """The top-level alternatives of a pattern: split on `|` outside every group and class."""
     out, depth, in_class, buf, i = [], 0, False, [], 0
     while i < len(pattern):
         c = pattern[i]
@@ -150,9 +130,7 @@ def _starts_on_a_word_character(alt):
     """Can this alternative begin its match on a letter, a digit or an underscore?
 
     Only those can be preceded by a word character, so only those are what a left boundary is about.
-    An alternative beginning `//`, as the two proxy-address markers do, is skipped: putting a
-    boundary in front of a slash asks a question about the character before a slash, which is not
-    the question this gate exists for.
+    An alternative beginning `//`, as the two proxy-address markers do, is skipped.
     """
     while alt:
         if alt.startswith('(?<'):
@@ -235,25 +213,19 @@ RIGHT_BOUNDARY = chr(92) + 'b'
 
 
 def _right_bounded():
-    """(constant name, alternative) for every alternative carrying a right word boundary.
-
-    Read off the live pattern, as everything else here is, so an alternative that gains or loses
-    one is covered without anybody editing this file.
-    """
+    """(constant name, alternative) for every alternative carrying a right word boundary, read off
+    the live pattern."""
     return [(n, a) for n, a in _alternatives() if a.endswith(RIGHT_BOUNDARY)]
 
 
 @pytest.mark.parametrize('name,alt', _right_bounded(),
                          ids=['%s:%s' % (n, a[:40]) for n, a in _right_bounded()])
 def test_every_right_boundary_is_one_the_corpus_shows_the_need_for(name, alt):
-    """The mirror of the gate above, and the answer to what it said it did not cover.
+    """The mirror of the gate above.
 
-    A right boundary can only take matches away, so one added without cause is a catch quietly
-    lost. This requires a committed string that the alternative WOULD match without the boundary
-    and does not match with it, which is the trap the boundary exists for, and it fails when that
-    string leaves the corpus. Eleven alternatives carry one, added in 0.2.0: `just a moment`,
-    `security check` and `not authorized`, the three `found` wordings of WALL_UNGATED_RX, the
-    maintenance and private-site wordings of WALL_GATED_RX, and three of WALL_NOTFOUND_RX.
+    A right boundary can only take matches away, so this requires a committed string that the
+    alternative WOULD match without the boundary and does not match with it, and fails when that
+    string leaves the corpus.
     """
     flags = getattr(LA, name).flags
     shipped = re.compile(alt, flags)
@@ -268,9 +240,7 @@ def test_every_right_boundary_is_one_the_corpus_shows_the_need_for(name, alt):
 
 
 def test_no_trap_sentence_is_read_as_a_wall_or_a_placeholder():
-    """What the boundaries are worth, said once over the whole trap set.
-
-    Every trap is a sentence a person would write on an organization page, and `is_wall` and
+    """Every trap is a sentence a person would write on an organization page, and `is_wall` and
     `is_parked` are the two functions that stop the audit and report a site nobody read. None of
     these sentences may reach either one.
     """
@@ -282,11 +252,10 @@ def test_no_trap_sentence_is_read_as_a_wall_or_a_placeholder():
 
 
 def test_every_alternative_is_exercised_by_the_corpus():
-    """A gate over a corpus that never reaches an alternative has said nothing about it.
+    """A gate over a corpus that never exercises an alternative has said nothing about it.
 
-    Reaching every alternative is what keeps the test above standing rather than historical: an alternative added to any
-    of the eight patterns fails here until somebody writes a string that reaches it, and that string
-    then joins the corpus every other alternative is checked against.
+    An alternative added to any of the eight patterns fails here until somebody writes a string
+    that exercises it.
     """
     unreached = []
     for name, alt in _alternatives():
@@ -299,7 +268,7 @@ def test_every_alternative_is_exercised_by_the_corpus():
 
 
 def test_the_boundary_corpus_carries_the_two_defects_it_was_built_from():
-    """The corpus can be edited, and these two strings are why it exists."""
+    """The two founding trap strings remain in the corpus."""
     joined = '\n'.join(BOUNDARY_STRINGS).lower()
     assert 'sparked by' in joined, 'the `sparked by` case is gone from the corpus'
     assert 'recaptcha' in joined, 'the `reCAPTCHA` footer case is gone from the corpus'
@@ -345,23 +314,16 @@ def _unreachable(row):
     return bool(row['wall'] or row['parked'])
 
 
-# Recorded 2026-08-03, against core.py sha256
-# d4c011b32788912803ea849a2f30a822fed481c4177e264b679fd8292c8602a4, the tree of 2026-08-03, plus
-# the later changes to `_same_site` and to how a missing browser is raised. Neither of those touches
-# a wall or placeholder pattern, and this digest is what says so rather than the reasoning.
-#
 # **A change to this value is a change to which sites the instrument reports as never read.** Moving
 # it is allowed and is a decision: re-record it in the same commit that says, in LIMITATIONS.md, how
 # many pages moved toward unreachable and how many the other way over a store of real sites, as two
-# numbers and never as a net. The gate reports those two counts over this corpus in its own failure
-# message, which is where the sentence starts; the corpus is thirty synthetic pages and is not the
-# measurement.
+# numbers and never as a net. Re-record with LANGACCESS_RECORD_WARD=1. The counts in the failure
+# message are over this synthetic corpus and are not the measurement.
 WARD = '6fb3d7ae05d7922c850aaab1f2a85bbc89b8b44f3b4224565c08ac24648b4a43'
 
 
 def test_the_ward_has_not_moved():
-    """The gate. The two direction counts are in the message, because they are what the decision
-    turns on and nobody should have to go and compute them to read the failure."""
+    """The two direction counts are in the failure message."""
     got = _catch()
     if os.environ.get('LANGACCESS_RECORD_WARD'):
         with io.open(_WARD_EXPECTED_PATH, 'w', encoding='utf-8', newline='\n') as fh:
@@ -397,7 +359,7 @@ def test_every_ward_page_is_caught_as_it_was(name):
 
 
 def test_the_ward_corpus_reaches_both_directions_and_every_gate():
-    """What the corpus is currently known to reach, so that it cannot quietly shrink.
+    """What the corpus exercises, so that it cannot quietly shrink.
 
     A corpus of walls alone would go green on a pattern that called every page in the world a wall.
     Both answers have to be in it, on pages of both lengths, for each of the three gated families.

@@ -48,8 +48,8 @@ def test_an_address_off_the_public_internet_is_refused(monkeypatch, name, addr):
 
 
 def test_a_scoped_ipv6_address_is_refused_and_does_not_crash(monkeypatch):
-    """fe80::1%eth0 carries a scope that is not part of the address. Parsing it whole raised
-    ValueError, which reached the client as HTTP 500 instead of a refusal."""
+    """fe80::1%eth0 carries a scope that is not part of the address; parsing it whole raises
+    ValueError, which must not come back to the client as HTTP 500."""
     _resolves_to(monkeypatch, 'fe80::1%eth0', family=socket.AF_INET6)
     with pytest.raises(HTTPException) as e:
         APP.public_http_url('https://inside.example')
@@ -70,7 +70,7 @@ def test_only_http_and_https(monkeypatch):
 
 def test_the_two_front_doors_agree_about_a_scheme_that_is_not_the_web(monkeypatch):
     """`public_http_url` layers a DNS test on `auditable_url` and decides nothing about shape on
-    its own, so the schemes the command line now refuses have to come back 400 here. The resolver
+    its own, so the schemes the command line refuses have to come back 400 here. The resolver
     is stubbed to answer, which is what makes this a test of the shape rule and not of a lookup."""
     _resolves_to(monkeypatch, '93.184.216.34')
     for raw in ('mailto:a@b.example', 'tel:+15550000000', 'javascript:alert(1)',
@@ -96,7 +96,7 @@ def test_healthz_answers():
 
 
 def test_the_rate_limit_does_not_keep_every_address_that_ever_called():
-    """_hits held one list per address for the life of the process."""
+    """_hits must not hold one list per address for the life of the process."""
     import time
     APP._hits.clear()
     APP._hits['1.2.3.4'] = [time.time() - 7200]      # last seen two hours ago
@@ -129,7 +129,7 @@ def test_the_forwarded_header_is_ignored_when_it_is_not_trusted(monkeypatch):
 
 
 def test_the_forwarded_header_is_trusted_by_default(monkeypatch):
-    """Behind a proxy it is the only real client address, so the default has to stay as it was."""
+    """Behind a proxy it is the only real client address, so trust is the default."""
     monkeypatch.delenv('LANGACCESS_TRUST_XFF', raising=False)
     APP._hits.clear()
     APP.within_budget(_Forwarded())
@@ -147,8 +147,7 @@ class _Chained:
 
 
 def test_the_rightmost_forwarded_hop_is_the_one_trusted(monkeypatch):
-    """Taking the leftmost let a caller prepend any address and spend its budget. The value the
-    trusted edge appended is the last one."""
+    """Taking the leftmost would let a caller prepend any address and spend its budget."""
     monkeypatch.delenv('LANGACCESS_TRUST_XFF', raising=False)
     APP._hits.clear()
     APP.within_budget(_Chained())

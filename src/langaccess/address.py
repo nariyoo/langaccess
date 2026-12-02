@@ -1,78 +1,49 @@
 # -*- coding: utf-8 -*-
 """Whether a string is an address this package can read, decided before a browser is started.
 
-This is the one check that has to happen first, and the reason is not efficiency. Everything
-downstream of it answers with a Result, and a Result carries a verdict; so a string that was never
-an address, handed to the audit, comes back as a site that could not be reached. In a study those
-rows are counted as sites that refused the crawler when the truth is that nobody ever typed a site.
-`htp://example.org` is the shape that matters: it is a typo a person will not notice in a
-thousand-row file, and the tool used to answer it with `unreachable` and no hint that the address
-was the problem.
+Everything downstream answers with a Result carrying a classification, so a string that was never an
+address, such as the typo `htp://example.org`, would come back as a site that could not be reached.
 
-A string is auditable when, after the normalisation this package has always applied, it parses to an
-http or https URL whose host carries at least one dot or is `localhost`, holds no whitespace
-anywhere, names no user and no password before the host, and does not open with a scheme of any
-other kind. Everything else is a REJECTED INPUT, which is not a reading: it produces no verdict, no
-JSON line and no stored row, and it is named on stderr with the reason.
+A string is auditable when, after normalization, it parses to an http or https URL whose host
+has at least one dot or is `localhost`, holds no whitespace, names no user and no password
+before the host, and does not open with a scheme of any other kind. Everything else is a REJECTED
+INPUT, which is not a reading: it produces no classification, no JSON line and no stored row, and it is
+named on stderr with the reason. A scheme token followed by a colon and something that is not a
+port number (`mailto:`, `tel:`, `sms:`, `javascript:`, `data:`, `file:`, `ftp:`, `about:`) is
+refused, and so is userinfo.
 
-`mailto:a@b.c` is the second shape that matters, and it was accepted until 0.2.0. It carries no
-`//`, so the normalisation put `https://` in front of it, and `urlsplit` read the result as a URL
-whose userinfo is `mailto:a` and whose host is `b.c`: an email address in a column of websites came
-back a site, and whatever the audit made of `b.c` was recorded against the organization. A scheme
-token followed by a colon and something that is not a port number is now refused, which answers
-`tel:`, `sms:`, `javascript:`, `data:`, `file:`, `ftp:` and `about:` in the same rule, and userinfo
-is refused on its own account, since no public website address carries credentials.
-
-The rule is deliberately syntactic. Nothing here resolves a name or opens a socket, so the answer is
-the same on a machine with no network as on one with, and a run over a thousand addresses does not
-pay a DNS lookup per address to find out that four of them were words. Whether a host exists, and
-whether it sits on the public internet, are separate questions asked later and by other code:
-`--block-private-hosts` in the audit, and `public_http_url` in the web front end, which layers its
-DNS test on top of this function so that the two front doors agree about what an address is.
+The rule is syntactic: nothing here resolves a name or opens a socket. Whether a host exists, and
+whether it is public, are checked later by `--block-private-hosts` in the audit and by
+`public_http_url` in the web front end, which layers its DNS test on top of this function.
 """
 import re
 from urllib.parse import urlsplit
 
 # Anything of the form scheme:// at the front, whatever the scheme. Only a string with no scheme at
-# all is given one. Prepending https:// to whatever was typed turned `htp://example.org` into
-# `https://htp://example.org`, whose scheme is https, so the scheme test below never saw the typo
-# it exists to catch.
+# all is given https://, so a typo such as `htp://` still goes to the scheme test below.
 _SCHEME = re.compile(r'^[a-zA-Z][a-zA-Z0-9+.-]*://')
 
-# A scheme token, a colon, and something that is neither `//` nor a port number. `mailto:a@b.c` is
-# the shape this catches and the reason the rule exists: it carries no `//`, so the normalisation
-# below prepended `https://`, and `urlsplit` then read `mailto:a` as userinfo and `b.c` as the host,
-# so an email address came back an auditable website. The same normalisation admitted `tel:`,
-# `javascript:`, `data:` and the rest of them.
+# A scheme token, a colon, and something that is neither `//` nor a port number. Without this,
+# `mailto:a@b.c` would become `https://mailto:a@b.c`, with userinfo `mailto:a` and host `b.c`.
 #
-# The one string of this shape that IS an address is a host and a port, `localhost:8000` or
-# `example.org:8080/x`, so the group after the colon is read up to the first `/`, `?` or `#` and the
-# address is kept when that group is a run of digits. A host whose first character is a digit
-# (`93.184.216.34:8080`) never reaches this test, because a scheme cannot start with one.
+# `localhost:8000` and `example.org:8080/x` share the shape, so the group after the colon is read
+# up to the first `/`, `?` or `#` and the address is kept when that group is all digits. A host
+# starting with a digit (`93.184.216.34:8080`) never matches here, because a scheme cannot.
 _SCHEMELESS_COLON = re.compile(r'^([a-zA-Z][a-zA-Z0-9+.-]*):(?!//)([^/?#]*)')
 _PORT = re.compile(r'^[0-9]+$')
 
-# Named so the message can say which scheme was typed. The general rule above covers these and
-# every other scheme nobody has thought of; the list exists because `mailto:` and `tel:` are what
-# actually turn up in a column of websites copied out of a directory, and a person reading
-# `its scheme is 'mailto'` acts on it faster than a person reading a sentence about colons.
+# Named so the message can say which scheme was typed; the general rule above covers the rest.
 _NON_WEB_SCHEME = frozenset((
     'mailto', 'tel', 'sms', 'javascript', 'data', 'file', 'ftp', 'about',
 ))
 
-# The one host with no dot in it that names something real. A bare word is otherwise a search term,
-# a machine name on somebody's own network, or a typo, and none of the three is a site this package
-# can make a statement about.
+# The one dotless host accepted. Any other bare word is a search term, a local machine name or a
+# typo.
 _DOTLESS_HOST = 'localhost'
 
 
 class AddressRejected(ValueError):
-    """A string that is not an address, carrying the string and why it is not one.
-
-    Both halves matter to a caller. The reason is what a person acts on, and the raw string is what
-    they search their input file for, which is the whole difficulty of a rejected row in a run over
-    a thousand of them.
-    """
+    """A string that is not an address, holding the string (to find in the input file) and why."""
 
     def __init__(self, raw, reason):
         self.raw = raw
@@ -81,23 +52,20 @@ class AddressRejected(ValueError):
 
 
 def auditable_url(raw, ports=None):
-    """Return the normalised address, or raise `AddressRejected` naming what is wrong with it.
+    """Return the normalized address, or raise `AddressRejected` naming what is wrong with it.
 
     `ports` limits which port numbers are allowed, as the web front end does with (80, 443). The
     default of None allows any, because the command line accepts `localhost` and a site served on a
     development machine is rarely on port 80.
 
-    The returned string is the normalised form, which is what the web endpoint fetches. The command
-    line passes the string the user typed to the audit instead, unchanged, so that the `url`
-    field of every result stays the address the run was given.
+    The returned string is the normalized form, which the web endpoint fetches. The command line
+    passes the string as typed to the audit, so the `url` field stays the address the run was given.
     """
     u = (raw or '')
     if not u.strip():
         raise AddressRejected(raw, 'it is empty')
     u = u.strip()
-    # Before anything else, because it is the shape a search phrase has and the message for it
-    # should not be about schemes or hosts. A search phrase reached the browser with https:// on
-    # the front of it and came back as a site that could not be read.
+    # Checked first, so a search phrase gets a message about the space, not about schemes or hosts.
     if any(ch.isspace() for ch in u):
         raise AddressRejected(raw, 'it holds a space, and no web address does')
     if not _SCHEME.match(u):
@@ -116,8 +84,7 @@ def auditable_url(raw, ports=None):
         p = urlsplit(u)
         host, port = p.hostname, p.port
     except ValueError as e:
-        # A bracket that opens an IPv6 address and never closes it, or a port that is not a number.
-        # Both used to come out of urlsplit as an exception nobody caught.
+        # An unclosed IPv6 bracket, or a port that is not a number.
         raise AddressRejected(raw, 'it cannot be read as a URL (%s)' % e)
     if p.scheme not in ('http', 'https'):
         raise AddressRejected(
@@ -125,9 +92,8 @@ def auditable_url(raw, ports=None):
                  'true is the usual cause' % p.scheme)
     if not host:
         raise AddressRejected(raw, 'there is no host in it')
-    # No public website address carries credentials, and this is also the second half of the
-    # `mailto:` defect: `https://mailto:a@b.c` is a URL whose userinfo is `mailto:a`, so anything
-    # of that shape has to be refused whether the string arrived with its own scheme or not.
+    # No public website address contains credentials. This also catches `https://mailto:a@b.c`,
+    # whose userinfo is `mailto:a`.
     if p.username is not None or p.password is not None:
         raise AddressRejected(
             raw, 'it carries a user name or a password before the host, and no public website '

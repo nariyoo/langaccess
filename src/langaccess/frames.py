@@ -1,28 +1,22 @@
 # -*- coding: utf-8 -*-
 """A roster CSV in, a tidy table out.
 
-A study starts from a roster: a list of organizations with an address and, most often, the one
-label the crawler cannot read off a page and every analysis needs, which population the address
-belongs to. It ends wanting a table it can join back to that roster. These two functions are the ends
-of that pipe. `read_roster` turns a CSV into the `urls` and `sectors` that `audit_many` takes, and
+`read_roster` turns a roster CSV into the `urls` and `sectors` that `audit_many` takes, and
 `to_frame` turns the results into a pandas DataFrame.
 
-The join is on `requested_url`, the address as it was given, and never on `url`, where the browser
-landed: a redirect moves `url` away from the roster, and on the 1,000-site round of 2026-08-07 it did
-so for 209 of the 1,000. `to_frame` puts `requested_url` first for that reason, and falls back to
-`url` only for a record written before that field existed.
+Join back to the roster on `requested_url`, the address as given, never on `url`, where the browser
+ended up: a redirect moves `url` away from the roster. `to_frame` puts `requested_url` first and falls
+back to `url` only for a record written before that field existed.
 
-pandas is an optional dependency, imported inside `to_frame` so that importing langaccess, and every
-other part of it, does not require pandas. Install it with `pip install "langaccess[frame]"`.
+pandas is optional and imported inside `to_frame`. Install it with `pip install "langaccess[frame]"`.
 """
 import csv
 
 from .core import sector_caveat
 
-# The columns `to_frame` emits, in order. The list fields are joined into one string each, so the
-# frame is flat and writes to a CSV or a spreadsheet without a second pass; `to_dict()` on the
-# Result keeps the structured form for a caller that wants it.
-FRAME_COLUMNS = ('requested_url', 'url', 'sector', 'verdict', 'languages', 'machine_translation',
+# The columns `to_frame` emits, in order. List fields are joined into one string each so the frame
+# is flat; `to_dict()` on the Result keeps the structured form.
+FRAME_COLUMNS = ('requested_url', 'url', 'sector', 'classification', 'languages', 'machine_translation',
                  'authorship', 'sufficiency', 'pages_read', 'switcher_languages',
                  'audited_at', 'tool_version', 'note', 'sector_caveat')
 
@@ -30,10 +24,9 @@ FRAME_COLUMNS = ('requested_url', 'url', 'sector', 'verdict', 'languages', 'mach
 def read_roster(path, url_col='url', sector_col='sector'):
     """Return `(urls, sectors)` from a roster CSV, ready to hand to `audit_many`.
 
-    The file needs a column of addresses, named `url` by default, and may carry a column of sector
-    labels, named `sector` by default. A row with a blank address is skipped rather than audited, so
-    a trailing empty line or a gap in the sheet does not become an unreachable result. When there is
-    no sector column every sector comes back empty, which is what `audit_many` treats as no label.
+    Addresses come from `url_col`; sector labels come from `sector_col` when it exists, otherwise
+    every sector is empty, which `audit_many` treats as no label. Rows with a blank address are
+    skipped.
     """
     urls, sectors = [], []
     with open(path, newline='', encoding='utf-8-sig') as fh:
@@ -54,10 +47,9 @@ def read_roster(path, url_col='url', sector_col='sector'):
 def to_frame(results):
     """A pandas DataFrame of the results, one row each, to join back to the roster on `requested_url`.
 
-    Requires pandas. The list-valued fields (`languages`, `switcher_languages`) are joined with '; '
-    so the frame is flat; `sector_caveat` is computed per row from the sector the result carries, so a
-    government `true_multilingual` reading is flagged in the table itself. Accepts Results or the
-    dicts `to_dict` returns.
+    Requires pandas. List-valued fields (`languages`, `switcher_languages`) are joined with '; ';
+    `sector_caveat` is computed per row from the result's sector. Accepts Results or the dicts
+    `to_dict` returns.
     """
     try:
         import pandas as pd
@@ -71,7 +63,7 @@ def to_frame(results):
             'requested_url': d.get('requested_url') or d.get('url', ''),
             'url': d.get('url', ''),
             'sector': d.get('sector', ''),
-            'verdict': d.get('verdict', ''),
+            'classification': d.get('classification', ''),
             'languages': '; '.join(d.get('languages') or []),
             'machine_translation': d.get('machine_translation', ''),
             'authorship': d.get('authorship', ''),

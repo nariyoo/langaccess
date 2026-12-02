@@ -1,9 +1,8 @@
 # -*- coding: utf-8 -*-
 """Tests for the command line, with the audit itself replaced by a stub.
 
-Nothing here launches a browser or touches the network. What is being tested is the part of a batch
-run that used to lose work: one site raising an exception took every result computed so far down
-with it, and nothing was printed until the last site finished.
+Nothing here launches a browser or touches the network. One site raising an exception must not take
+the results computed so far with it, and results are printed as sites finish.
 """
 import json
 
@@ -20,7 +19,7 @@ def _stub(**by_url):
         answer = by_url.get(u, 'ok')
         if isinstance(answer, Exception):
             raise answer
-        return Result(url=u, verdict='english_only', note=answer)
+        return Result(url=u, classification='english_only', note=answer)
     return fake
 
 
@@ -30,34 +29,27 @@ def test_json_output_is_one_parseable_line_per_url(monkeypatch, capsys):
     lines = [l for l in capsys.readouterr().out.splitlines() if l.strip()]
     assert len(lines) == 1
     got = json.loads(lines[0])
-    assert got['url'] == 'x.org' and got['verdict'] == 'english_only'
+    assert got['url'] == 'x.org' and got['classification'] == 'english_only'
     assert 'audited_at' in got and 'tool_version' in got
 
 
 def test_one_site_that_raises_does_not_take_the_batch_with_it(monkeypatch, capsys):
-    """Before this, any exception other than a timeout went through gather and killed the run, so a
-    thousand-site batch could lose nine hundred finished results to the last site's crash.
-
-    The raised error is a page crash and not a missing browser, and that difference decides
+    """The raised error is a page crash and not a missing browser, and that difference decides
     the handling: this one is a property of the site, so it is a Result and the run continues.
-    The other is a property of the machine and stops the run, which the four cases below hold.
+    The other is a property of the machine and ends the run, which the four cases below hold.
     """
     monkeypatch.setattr(CLI, 'audit_async', _stub(**{'bad.org': RuntimeError('the page crashed')}))
     assert CLI.main(['--json', 'good.org', 'bad.org', 'also-good.org']) == 0
     lines = [json.loads(l) for l in capsys.readouterr().out.splitlines() if l.strip()]
     assert [r['url'] for r in lines] == ['good.org', 'bad.org', 'also-good.org']
-    assert lines[1]['verdict'] == 'unreachable'
+    assert lines[1]['classification'] == 'unreachable'
     assert 'RuntimeError' in lines[1]['note'] and 'the page crashed' in lines[1]['note']
 
 
 # ------------------------------------------------------------ a machine with no browser
 #
-# Found on 2026-08-03 by a clean-install verification, on a machine with neither a Playwright browser
-# nor Chrome. `audit()` raised the right error and said the right thing; the command line caught it
-# per site, printed it inside the result block, recorded `verdict unreachable`, and exited 0. On a
-# `--from-file` run over a thousand addresses every row would have read `unreachable` and the process
-# would have reported success over a thousand sites nobody had opened. Reporting an empty result as
-# a completed one is this project's recurring shape, on its fifth appearance here.
+# A missing browser is a property of the machine: caught per site it would write `unreachable` on
+# every row and exit 0, a success over sites nobody opened.
 
 
 def _no_browser(*urls):
@@ -67,12 +59,12 @@ def _no_browser(*urls):
             raise BrowserUnavailable(
                 'langaccess needs a browser and Playwright has none installed. Run:\n'
                 '    python -m playwright install chromium')
-        return Result(url=u, verdict='english_only')
+        return Result(url=u, classification='english_only')
     return fake
 
 
 def test_a_missing_browser_exits_nonzero_and_writes_no_result(monkeypatch, capsys):
-    """The defect itself. No row may claim a site was checked when no browser was ever started."""
+    """No row may claim a site was checked when no browser was ever started."""
     monkeypatch.setattr(CLI, 'audit_async', _no_browser())
     assert CLI.main(['--json', 'a.org', 'b.org', 'c.org']) == CLI.EXIT_NO_BROWSER
     got = capsys.readouterr()
@@ -135,7 +127,7 @@ def test_results_are_printed_in_the_order_the_urls_were_given(monkeypatch, capsy
 
     async def fake(u, deep=False, timeout=None):
         await asyncio.sleep({'a.org': 0.05, 'b.org': 0.01, 'c.org': 0.03}[u])
-        return Result(url=u, verdict='english_only')
+        return Result(url=u, classification='english_only')
 
     monkeypatch.setattr(CLI, 'audit_async', fake)
     CLI.main(['--json', '--concurrency', '3', 'a.org', 'b.org', 'c.org'])
@@ -179,7 +171,7 @@ def test_shared_browser_routes_to_the_batch_function(monkeypatch, capsys):
 
     async def fake_many(urls, concurrency=4, deep=False, timeout=None, on_result=None, **kw):
         seen.update(urls=list(urls), concurrency=concurrency, deep=deep, timeout=timeout, kw=kw)
-        out = [Result(url=u, verdict='english_only') for u in seen['urls']]
+        out = [Result(url=u, classification='english_only') for u in seen['urls']]
         for i, r in enumerate(out):
             if on_result is not None:
                 on_result(i, r)
@@ -204,7 +196,7 @@ def test_shared_browser_passes_the_private_host_guard_on(monkeypatch, capsys):
 
     async def fake_many(urls, concurrency=4, deep=False, timeout=None, on_result=None, **kw):
         seen.update(kw)
-        return [Result(url=u, verdict='english_only') for u in urls]
+        return [Result(url=u, classification='english_only') for u in urls]
 
     monkeypatch.setattr(CLI, 'audit_many_async', fake_many)
     assert CLI.main(['--json', '--shared-browser', '--block-private-hosts', 'a.org']) == 0
@@ -216,7 +208,7 @@ def test_block_private_hosts_reaches_the_audit(monkeypatch, capsys):
 
     async def fake(u, deep=False, timeout=None, block_private_hosts=False):
         seen[u] = block_private_hosts
-        return Result(url=u, verdict='english_only')
+        return Result(url=u, classification='english_only')
 
     monkeypatch.setattr(CLI, 'audit_async', fake)
     assert CLI.main(['--json', '--block-private-hosts', 'x.org']) == 0
@@ -224,28 +216,26 @@ def test_block_private_hosts_reaches_the_audit(monkeypatch, capsys):
 
 
 def test_the_private_host_guard_is_not_passed_when_it_was_not_asked_for(monkeypatch, capsys):
-    """An ordinary research run calls audit_async with exactly the arguments it always did, which
-    is why this stub takes no block_private_hosts at all."""
+    """An ordinary research run does not pass block_private_hosts, so this stub takes none."""
     monkeypatch.setattr(CLI, 'audit_async', _stub())
     assert CLI.main(['--json', 'x.org']) == 0
     lines = [json.loads(l) for l in capsys.readouterr().out.splitlines() if l.strip()]
-    assert lines[0]['verdict'] == 'english_only'
+    assert lines[0]['classification'] == 'english_only'
 
 
 def test_the_human_summary_prints_a_note_on_a_site_that_was_read(capsys):
-    """'locale route returned English' is the sentence behind the verdict on a site with a widget
-    that translates nothing, and it was written to the JSON and nowhere a person could see it."""
-    CLI._print_human(Result(url='https://x.org/', verdict='english_only',
+    """'locale route returned English' is the sentence behind the classification on a site with a widget
+    that translates nothing, so it is printed and not only written to the JSON."""
+    CLI._print_human(Result(url='https://x.org/', classification='english_only',
                             note='locale route returned English'))
     out = capsys.readouterr().out
     assert 'locale route returned English' in out and 'english_only' in out
 
 
-def test_the_human_summary_prints_the_two_axes_the_verdict_was_read_off(capsys):
-    """A verdict on its own is a conclusion with its working thrown away, and the per-language rows
-    are where a site with authored Spanish and a widget-produced Vietnamese shows both."""
+def test_the_human_summary_prints_the_two_axes_the_classification_was_read_off(capsys):
+    """The per-language rows show a site with authored Spanish and widget-produced Vietnamese."""
     CLI._print_human(Result(
-        url='https://x.org/', verdict='true_multilingual', languages=['Spanish'],
+        url='https://x.org/', classification='true_multilingual', languages=['Spanish'],
         machine_translation='Google Translate', authorship='authored', sufficiency=2,
         by_language={'Spanish': {'authorship': 'authored', 'sufficiency': 2},
                      'Vietnamese': {'authorship': 'client_widget', 'sufficiency': 0}}))
@@ -258,7 +248,7 @@ def test_the_human_summary_prints_the_two_axes_the_verdict_was_read_off(capsys):
 def test_the_json_line_carries_the_two_axes(monkeypatch, capsys):
     """The JSON is what a census run reads, so the axes have to be in it and not only on screen."""
     async def fake(u, deep=False, timeout=None):
-        return Result(url=u, verdict='true_multilingual', languages=['Spanish'],
+        return Result(url=u, classification='true_multilingual', languages=['Spanish'],
                       authorship='authored', sufficiency=3,
                       by_language={'Spanish': {'authorship': 'authored', 'sufficiency': 3}})
 
@@ -273,10 +263,9 @@ def test_the_module_form_reaches_the_same_entry_point():
     """python -m langaccess and the langaccess script are one command line, not two.
 
     The console script lands in a virtual environment's Scripts directory, which on Windows is not
-    on PATH unless the environment is activated, so a first run there fails on a missing command
-    rather than on anything about the package. This asserts the module form exists and dispatches
-    to cli.main, and it runs the real interpreter because importing __main__ in-process would
-    not test the thing that breaks.
+    on PATH unless the environment is activated. This asserts the module form exists and
+    dispatches to cli.main, in the real interpreter, since importing __main__ in-process would not
+    test the thing that breaks.
     """
     import subprocess
     import sys
@@ -292,22 +281,21 @@ def test_the_module_form_reaches_the_same_entry_point():
                              " sys.argv=['langaccess','--version'];"
                              ' sys.exit(main())'], capture_output=True, text=True, env=env)
     assert out.stdout == direct.stdout
-    assert '0.2.0' in out.stdout
+    assert '0.3.0' in out.stdout
 
 
 # ------------------------------------------------------------ --strict, the degraded run
 #
-# A dead driver part way through a batch writes honest rows saying the sites were not read, and the
-# process exits 0. `capture_acceptance` already answers whether a finished run is deep enough to be
-# compared with another and already warns when it is not, and a warning on stderr is what a
-# scheduled job's log buries. `--strict` is the exit code for both, asked for explicitly, with the
-# run itself unchanged: everything it writes is still written and only the code moves.
+# A dead driver part way through a batch writes rows saying the sites were not read, and the process
+# exits 0. `capture_acceptance` answers whether a finished run is deep enough to be compared with
+# another and warns on stderr when it is not. `--strict` turns both into an exit code, with the run
+# itself unchanged: everything it writes is still written and only the code moves.
 
 
 def _reading_stub(quality, note=''):
     """An audit_async that answers every address with one read_quality and one note."""
     async def fake(u, deep=False, timeout=None):
-        return Result(url=u, requested_url=u, verdict='english_only', note=note,
+        return Result(url=u, requested_url=u, classification='english_only', note=note,
                       pages_read=int(quality.get('pages_read') or 0),
                       read_quality=dict(quality))
     return fake
@@ -329,9 +317,8 @@ def test_a_run_deep_enough_to_compare_exits_zero_under_strict(monkeypatch, capsy
 
 def test_a_run_capture_acceptance_refuses_exits_nine_only_when_strict_was_asked_for(
         monkeypatch, capsys):
-    """The defect. The same five sites, read one page each on a search too thin to support an
-    absence claim, exit 0 by default, which is what put a degraded reading into a pipeline as a
-    success."""
+    """The same five sites, read one page each on a search too thin to support an absence claim,
+    exit 0 by default and 9 under --strict."""
     monkeypatch.setattr(CLI, 'audit_async', _reading_stub(_THIN))
     urls = ['s%d.org' % i for i in range(5)]
     assert CLI.main(['--json'] + urls) == CLI.EXIT_OK, 'the default may not move'
@@ -342,9 +329,8 @@ def test_a_run_capture_acceptance_refuses_exits_nine_only_when_strict_was_asked_
 
 
 def test_a_driver_that_died_part_way_through_exits_nine_under_strict(monkeypatch, capsys):
-    """The second fault, and the one the exit code was asked for. The rows say the sites answered
-    nothing on every driver they were offered, which is what the batch looks like after its browser
-    has gone, and a run of them is a census of dead websites that is really a dead machine."""
+    """Rows saying the sites answered nothing on every driver they were offered are what a batch
+    looks like after its browser has gone: a dead machine, not dead websites."""
     from langaccess.core import DEAD_DRIVER_NOTE
     note = 'no page, and back in under 2s, on 3 %s: a site that answers nothing and a dead driver '
     monkeypatch.setattr(CLI, 'audit_async',
@@ -358,8 +344,8 @@ def test_a_driver_that_died_part_way_through_exits_nine_under_strict(monkeypatch
 
 
 def test_strict_changes_the_exit_code_and_nothing_else(monkeypatch, capsys, tmp_path):
-    """The run completes and writes exactly what it writes now. The same thin run with and without
-    the flag produces byte-identical output files and the same lines on stdout."""
+    """The same thin run with and without the flag produces byte-identical output files and the
+    same lines on stdout."""
     monkeypatch.setattr(CLI, 'audit_async', _reading_stub(_THIN))
     urls = ['s%d.org' % i for i in range(5)]
     plain, strict = tmp_path / 'plain.jsonl', tmp_path / 'strict.jsonl'
@@ -378,8 +364,8 @@ def test_strict_changes_the_exit_code_and_nothing_else(monkeypatch, capsys, tmp_
 
 
 def test_a_missing_browser_outranks_strict(monkeypatch, capsys):
-    """Code 3 stays code 3. A run that stopped where it stood is not a degraded reading of a whole
-    list, it is a fraction of a list, and the more specific code says so."""
+    """Code 3 remains code 3: a run that ended where it stood is a fraction of a list, not a
+    degraded reading of a whole one."""
     monkeypatch.setattr(CLI, 'audit_async', _no_browser())
     assert CLI.main(['--json', '--strict', 'a.org', 'b.org']) == CLI.EXIT_NO_BROWSER
 
@@ -443,8 +429,7 @@ def _driver_dies_then_answers(monkeypatch):
 
     The browser object is the seam, as it is in the batch's own tests: `_launch` hands out a new one
     per driver, the batch opens one and the end-of-batch pass opens another, and the audit answers on
-    which of the two it was given. This is the shape 10 of the 144 unreachable addresses of the
-    gold-frame run carried, `Browser.new_context: Connection closed`, of which 9 answered a probe.
+    which of the two it was given. The failure is `Browser.new_context: Connection closed`.
     """
     launched = []
 
@@ -457,7 +442,7 @@ def _driver_dies_then_answers(monkeypatch):
                    browser=None):
         if browser is launched[0]:
             return LA._failed(url, _CLOSED_NOTE)
-        return Result(url=url, requested_url=url, verdict='english_only', pages_read=6,
+        return Result(url=url, requested_url=url, classification='english_only', pages_read=6,
                       read_quality={'pages_read': 6, 'sufficient': True})
 
     monkeypatch.setattr(LA, '_playwright', lambda: _FakePW())
@@ -472,7 +457,7 @@ def test_the_retry_pass_reaches_the_run_and_prints_one_line_per_address(monkeypa
     assert CLI.main(['--json', '--shared-browser', '--concurrency', '2'] + urls) == CLI.EXIT_OK
     rows = [json.loads(l) for l in capsys.readouterr().out.splitlines() if l.strip()]
     assert [r['requested_url'] for r in rows] == urls, 'one row per address, in the order given'
-    assert all(r['verdict'] == 'english_only' for r in rows)
+    assert all(r['classification'] == 'english_only' for r in rows)
     assert all(LA.RETRY_PASS_NOTE in r['note'] for r in rows)
     assert len(launched) == 2, 'the batch had one browser and the pass had one of its own'
 
@@ -484,13 +469,13 @@ def test_no_retry_pass_leaves_the_batch_s_own_answer(monkeypatch, capsys):
     assert CLI.main(['--json', '--shared-browser', '--no-retry-pass'] + urls) == CLI.EXIT_OK
     rows = [json.loads(l) for l in capsys.readouterr().out.splitlines() if l.strip()]
     assert [r['requested_url'] for r in rows] == urls
-    assert all(r['verdict'] == 'unreachable' for r in rows)
+    assert all(r['classification'] == 'unreachable' for r in rows)
     assert all(LA.RETRY_PASS_NOTE not in r['note'] for r in rows)
     assert len(launched) == 1, 'no second browser was opened'
 
 
 def test_the_output_file_holds_the_reading_that_was_kept(monkeypatch, capsys, tmp_path):
-    """A row held back for the pass reaches `--output` once, carrying the reading that was kept.
+    """A row held back for the pass is written to `--output` once, with the reading that was kept.
     Two rows for one address would be a run that read more addresses than it was given."""
     _driver_dies_then_answers(monkeypatch)
     out = tmp_path / 'run.jsonl'
@@ -503,9 +488,8 @@ def test_the_output_file_holds_the_reading_that_was_kept(monkeypatch, capsys, tm
 
 
 def test_strict_judges_the_run_as_the_pass_left_it(monkeypatch, capsys):
-    """`--strict` refuses a run whose reading cannot be compared with another run's. The same three
-    addresses are a refused run when the pass is off and an accepted one when it is on, which is
-    what it means for the exit code to see the final state and not the batch's first answer."""
+    """The same three addresses are a refused run when the pass is off and an accepted one when it
+    is on: the exit code sees the final state, not the batch's first answer."""
     _driver_dies_then_answers(monkeypatch)
     urls = ['a.org', 'b.org', 'c.org']
     assert CLI.main(['--json', '--shared-browser', '--strict', '--no-retry-pass']
@@ -516,10 +500,9 @@ def test_strict_judges_the_run_as_the_pass_left_it(monkeypatch, capsys):
 
 
 def test_no_retry_pass_is_refused_with_rejudge(monkeypatch, tmp_path, capsys):
-    """A re-judge opens no browser, so a crawl setting on it is a misunderstanding to answer rather
-    than ignore. Eleven flags were once dropped here in silence."""
+    """A re-judge opens no browser, so a crawl setting on it is answered, not ignored."""
     run = tmp_path / 'run.jsonl'
-    run.write_text('{"url": "https://x.org/", "verdict": "english_only"}\n', encoding='utf-8')
+    run.write_text('{"url": "https://x.org/", "classification": "english_only"}\n', encoding='utf-8')
     with pytest.raises(SystemExit):
         CLI.main(['--json', '--rejudge', str(run), '--no-retry-pass'])
     assert '--no-retry-pass' in capsys.readouterr().err

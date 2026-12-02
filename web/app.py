@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""A web front end for langaccess: paste an address, get the verdict and the evidence behind it.
+"""A web front end for langaccess: paste an address, get the classification and the evidence behind it.
 
 The package needs a real browser, so this is an ordinary long-running service rather than a
 serverless function. It is deliberately small: one page, one endpoint, and the guards a public

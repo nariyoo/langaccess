@@ -11,6 +11,7 @@
     "sufficiency": 0
    }
   },
+  "classification": "english_only",
   "declared_off_site": {
    "alternates": 0,
    "languages": []
@@ -57,8 +58,7 @@
   ],
   "sufficiency": 0,
   "switcher_languages": [],
-  "switcher_unresolved": 0,
-  "verdict": "english_only"
+  "switcher_unresolved": 0
  },
  "armenian_event_subtitles": {
   "authorship": "none",
@@ -68,6 +68,7 @@
     "sufficiency": 4
    }
   },
+  "classification": "english_only",
   "declared_off_site": {
    "alternates": 0,
    "languages": []
@@ -97,8 +98,7 @@
   ],
   "sufficiency": 0,
   "switcher_languages": [],
-  "switcher_unresolved": 0,
-  "verdict": "english_only"
+  "switcher_unresolved": 0
  },
  "armenian_pages": {
   "authorship": "authored",
@@ -112,6 +112,7 @@
     "sufficiency": 3
    }
   },
+  "classification": "true_multilingual",
   "declared_off_site": {
    "alternates": 0,
    "languages": []
@@ -167,8 +168,7 @@
   ],
   "sufficiency": 3,
   "switcher_languages": [],
-  "switcher_unresolved": 0,
-  "verdict": "true_multilingual"
+  "switcher_unresolved": 0
  },
  "assamese_pages": {
   "authorship": "authored",
@@ -182,6 +182,7 @@
     "sufficiency": 3
    }
   },
+  "classification": "true_multilingual",
   "declared_off_site": {
    "alternates": 0,
    "languages": []
@@ -237,8 +238,7 @@
   ],
   "sufficiency": 3,
   "switcher_languages": [],
-  "switcher_unresolved": 0,
-  "verdict": "true_multilingual"
+  "switcher_unresolved": 0
  },
  "attribute_greater_than_in_the_prose": {
   "authorship": "authored",
@@ -252,6 +252,7 @@
     "sufficiency": 3
    }
   },
+  "classification": "true_multilingual",
   "declared_off_site": {
    "alternates": 0,
    "languages": []
@@ -303,12 +304,12 @@
   ],
   "sufficiency": 3,
   "switcher_languages": [],
-  "switcher_unresolved": 0,
-  "verdict": "true_multilingual"
+  "switcher_unresolved": 0
  },
  "attribute_greater_than_over_the_floor": {
   "authorship": "none",
   "by_language": {},
+  "classification": "unreachable",
   "declared_off_site": {
    "alternates": 0,
    "languages": []
@@ -334,8 +335,7 @@
   "rules": [],
   "sufficiency": 0,
   "switcher_languages": [],
-  "switcher_unresolved": 0,
-  "verdict": "unreachable"
+  "switcher_unresolved": 0
  },
  "authored_spanish_page": {
   "authorship": "authored",
@@ -349,6 +349,7 @@
     "sufficiency": 3
    }
   },
+  "classification": "true_multilingual",
   "declared_off_site": {
    "alternates": 0,
    "languages": []
@@ -402,8 +403,7 @@
   ],
   "sufficiency": 3,
   "switcher_languages": [],
-  "switcher_unresolved": 0,
-  "verdict": "true_multilingual"
+  "switcher_unresolved": 0
  },
  "bilingual_notice": {
   "authorship": "authored",
@@ -417,6 +417,7 @@
     "sufficiency": 2
    }
   },
+  "classification": "english_only",
   "declared_off_site": {
    "alternates": 0,
    "languages": []
@@ -449,7 +450,7 @@
   "read_quality": {
    "budget_exhausted": false,
    "clock_exhausted": false,
-   "escalated": false,
+   "escalated": true,
    "lid_absent": false,
    "pages_read": 1,
    "reads_failed": 0,
@@ -468,12 +469,12 @@
   ],
   "sufficiency": 2,
   "switcher_languages": [],
-  "switcher_unresolved": 0,
-  "verdict": "true_multilingual"
+  "switcher_unresolved": 0
  },
  "bot_wall": {
   "authorship": "none",
   "by_language": {},
+  "classification": "unreachable",
   "declared_off_site": {
    "alternates": 0,
    "languages": []
@@ -499,8 +500,7 @@
   "rules": [],
   "sufficiency": 0,
   "switcher_languages": [],
-  "switcher_unresolved": 0,
-  "verdict": "unreachable"
+  "switcher_unresolved": 0
  },
  "chinese_pages": {
   "authorship": "authored",
@@ -514,6 +514,7 @@
     "sufficiency": 3
    }
   },
+  "classification": "true_multilingual",
   "declared_off_site": {
    "alternates": 0,
    "languages": []
@@ -569,21 +570,21 @@
   ],
   "sufficiency": 3,
   "switcher_languages": [],
-  "switcher_unresolved": 0,
-  "verdict": "true_multilingual"
+  "switcher_unresolved": 0
  },
  "client_widget_output": {
   "authorship": "client_widget",
   "by_language": {
    "English": {
-    "authorship": "authored",
-    "sufficiency": 3
+    "authorship": "client_widget",
+    "sufficiency": 0
    },
    "Spanish": {
     "authorship": "client_widget",
     "sufficiency": 0
    }
   },
+  "classification": "machine_translate",
   "declared_off_site": {
    "alternates": 0,
    "languages": []
@@ -607,9 +608,7 @@
     "url": "https://rendered.example/es/servicios"
    }
   ],
-  "languages": [
-   "English"
-  ],
+  "languages": [],
   "machine_translation": "Google Translate",
   "note": "",
   "pages_read": 2,
@@ -632,12 +631,12 @@
   ],
   "sufficiency": 0,
   "switcher_languages": [],
-  "switcher_unresolved": 0,
-  "verdict": "machine_translate"
+  "switcher_unresolved": 0
  },
  "directory_profile": {
   "authorship": "none",
   "by_language": {},
+  "classification": "unreachable",
   "declared_off_site": {
    "alternates": 0,
    "languages": []
@@ -651,8 +650,7 @@
   "rules": [],
   "sufficiency": 0,
   "switcher_languages": [],
-  "switcher_unresolved": 0,
-  "verdict": "unreachable"
+  "switcher_unresolved": 0
  },
  "display_none_language_panel": {
   "authorship": "authored",
@@ -666,6 +664,7 @@
     "sufficiency": 3
    }
   },
+  "classification": "true_multilingual",
   "declared_off_site": {
    "alternates": 0,
    "languages": []
@@ -717,8 +716,7 @@
   ],
   "sufficiency": 3,
   "switcher_languages": [],
-  "switcher_unresolved": 0,
-  "verdict": "true_multilingual"
+  "switcher_unresolved": 0
  },
  "english_only": {
   "authorship": "none",
@@ -728,6 +726,7 @@
     "sufficiency": 3
    }
   },
+  "classification": "english_only",
   "declared_off_site": {
    "alternates": 0,
    "languages": []
@@ -757,25 +756,23 @@
   ],
   "sufficiency": 0,
   "switcher_languages": [],
-  "switcher_unresolved": 0,
-  "verdict": "english_only"
+  "switcher_unresolved": 0
  },
  "google_widget_only": {
   "authorship": "none",
   "by_language": {
    "English": {
-    "authorship": "authored",
-    "sufficiency": 3
+    "authorship": "client_widget",
+    "sufficiency": 0
    }
   },
+  "classification": "machine_translate",
   "declared_off_site": {
    "alternates": 0,
    "languages": []
   },
   "evidence": [],
-  "languages": [
-   "English"
-  ],
+  "languages": [],
   "machine_translation": "Google Translate",
   "note": "",
   "pages_read": 1,
@@ -798,21 +795,21 @@
   ],
   "sufficiency": 0,
   "switcher_languages": [],
-  "switcher_unresolved": 0,
-  "verdict": "machine_translate"
+  "switcher_unresolved": 0
  },
  "granicus_lang_update": {
   "authorship": "client_widget",
   "by_language": {
    "English": {
-    "authorship": "authored",
-    "sufficiency": 3
+    "authorship": "client_widget",
+    "sufficiency": 0
    },
    "Spanish": {
     "authorship": "client_widget",
     "sufficiency": 0
    }
   },
+  "classification": "machine_translate",
   "declared_off_site": {
    "alternates": 0,
    "languages": []
@@ -836,9 +833,7 @@
     "url": "https://granicus-city.example/home?lang_update=639212242815969751"
    }
   ],
-  "languages": [
-   "English"
-  ],
+  "languages": [],
   "machine_translation": "Google Translate",
   "note": "",
   "pages_read": 2,
@@ -861,8 +856,7 @@
   ],
   "sufficiency": 0,
   "switcher_languages": [],
-  "switcher_unresolved": 0,
-  "verdict": "machine_translate"
+  "switcher_unresolved": 0
  },
  "hidden_english_mobile_menu": {
   "authorship": "none",
@@ -872,6 +866,7 @@
     "sufficiency": 3
    }
   },
+  "classification": "english_only",
   "declared_off_site": {
    "alternates": 0,
    "languages": []
@@ -901,8 +896,7 @@
   ],
   "sufficiency": 0,
   "switcher_languages": [],
-  "switcher_unresolved": 0,
-  "verdict": "english_only"
+  "switcher_unresolved": 0
  },
  "hidden_language_span_pair": {
   "authorship": "authored",
@@ -916,6 +910,7 @@
     "sufficiency": 3
    }
   },
+  "classification": "true_multilingual",
   "declared_off_site": {
    "alternates": 0,
    "languages": []
@@ -967,8 +962,7 @@
   ],
   "sufficiency": 3,
   "switcher_languages": [],
-  "switcher_unresolved": 0,
-  "verdict": "true_multilingual"
+  "switcher_unresolved": 0
  },
  "japanese_pages": {
   "authorship": "authored",
@@ -982,6 +976,7 @@
     "sufficiency": 3
    }
   },
+  "classification": "true_multilingual",
   "declared_off_site": {
    "alternates": 0,
    "languages": []
@@ -1037,8 +1032,7 @@
   ],
   "sufficiency": 3,
   "switcher_languages": [],
-  "switcher_unresolved": 0,
-  "verdict": "true_multilingual"
+  "switcher_unresolved": 0
  },
  "lithuanian_help_notice": {
   "authorship": "authored",
@@ -1052,6 +1046,7 @@
     "sufficiency": 3
    }
   },
+  "classification": "true_multilingual",
   "declared_off_site": {
    "alternates": 0,
    "languages": []
@@ -1105,25 +1100,23 @@
   ],
   "sufficiency": 3,
   "switcher_languages": [],
-  "switcher_unresolved": 0,
-  "verdict": "true_multilingual"
+  "switcher_unresolved": 0
  },
  "locale_route_returns_english": {
   "authorship": "none",
   "by_language": {
    "English": {
-    "authorship": "authored",
-    "sufficiency": 3
+    "authorship": "client_widget",
+    "sufficiency": 0
    }
   },
+  "classification": "english_only",
   "declared_off_site": {
    "alternates": 0,
    "languages": []
   },
   "evidence": [],
-  "languages": [
-   "English"
-  ],
+  "languages": [],
   "machine_translation": "GTranslate",
   "note": "locale route returned English",
   "pages_read": 2,
@@ -1147,8 +1140,7 @@
   ],
   "sufficiency": 0,
   "switcher_languages": [],
-  "switcher_unresolved": 0,
-  "verdict": "english_only"
+  "switcher_unresolved": 0
  },
  "locale_tree_wider_than_the_slice": {
   "authorship": "authored",
@@ -1162,6 +1154,7 @@
     "sufficiency": 3
    }
   },
+  "classification": "true_multilingual",
   "declared_off_site": {
    "alternates": 0,
    "languages": []
@@ -1191,18 +1184,18 @@
   ],
   "machine_translation": "",
   "note": "",
-  "pages_read": 31,
+  "pages_read": 27,
   "read_quality": {
    "budget_exhausted": true,
    "clock_exhausted": false,
    "escalated": true,
    "lid_absent": false,
-   "pages_read": 31,
+   "pages_read": 27,
    "reads_failed": 0,
    "reads_timed_out": 0,
    "shallow": false,
    "sufficient": true,
-   "unread": 49,
+   "unread": 53,
    "unread_locale_links": 0
   },
   "rules": [
@@ -1215,8 +1208,7 @@
   ],
   "sufficiency": 3,
   "switcher_languages": [],
-  "switcher_unresolved": 0,
-  "verdict": "true_multilingual"
+  "switcher_unresolved": 0
  },
  "nepali_pages": {
   "authorship": "authored",
@@ -1230,6 +1222,7 @@
     "sufficiency": 3
    }
   },
+  "classification": "true_multilingual",
   "declared_off_site": {
    "alternates": 0,
    "languages": []
@@ -1285,8 +1278,7 @@
   ],
   "sufficiency": 3,
   "switcher_languages": [],
-  "switcher_unresolved": 0,
-  "verdict": "true_multilingual"
+  "switcher_unresolved": 0
  },
  "offsite_alternate_only": {
   "authorship": "none",
@@ -1296,6 +1288,7 @@
     "sufficiency": 3
    }
   },
+  "classification": "english_only",
   "declared_off_site": {
    "alternates": 1,
    "languages": [
@@ -1329,8 +1322,7 @@
   "switcher_languages": [
    "Turkish"
   ],
-  "switcher_unresolved": 0,
-  "verdict": "english_only"
+  "switcher_unresolved": 0
  },
  "onsite_alternate_declares": {
   "authorship": "authored",
@@ -1344,6 +1336,7 @@
     "sufficiency": 3
    }
   },
+  "classification": "true_multilingual",
   "declared_off_site": {
    "alternates": 0,
    "languages": []
@@ -1399,8 +1392,7 @@
   "switcher_languages": [
    "Spanish"
   ],
-  "switcher_unresolved": 0,
-  "verdict": "true_multilingual"
+  "switcher_unresolved": 0
  },
  "oromo_word_gate": {
   "authorship": "authored",
@@ -1414,6 +1406,7 @@
     "sufficiency": 3
    }
   },
+  "classification": "true_multilingual",
   "declared_off_site": {
    "alternates": 0,
    "languages": []
@@ -1467,8 +1460,7 @@
   ],
   "sufficiency": 3,
   "switcher_languages": [],
-  "switcher_unresolved": 0,
-  "verdict": "true_multilingual"
+  "switcher_unresolved": 0
  },
  "own_paragraph_beside_testimonials": {
   "authorship": "authored",
@@ -1482,6 +1474,7 @@
     "sufficiency": 2
    }
   },
+  "classification": "english_only",
   "declared_off_site": {
    "alternates": 0,
    "languages": []
@@ -1525,7 +1518,7 @@
   "read_quality": {
    "budget_exhausted": false,
    "clock_exhausted": false,
-   "escalated": false,
+   "escalated": true,
    "lid_absent": false,
    "pages_read": 1,
    "reads_failed": 0,
@@ -1544,25 +1537,23 @@
   ],
   "sufficiency": 2,
   "switcher_languages": [],
-  "switcher_unresolved": 0,
-  "verdict": "true_multilingual"
+  "switcher_unresolved": 0
  },
  "own_target_translate_link": {
   "authorship": "none",
   "by_language": {
    "English": {
-    "authorship": "authored",
-    "sufficiency": 3
+    "authorship": "client_widget",
+    "sufficiency": 0
    }
   },
+  "classification": "machine_translate",
   "declared_off_site": {
    "alternates": 0,
    "languages": []
   },
   "evidence": [],
-  "languages": [
-   "English"
-  ],
+  "languages": [],
   "machine_translation": "Google Translate",
   "note": "",
   "pages_read": 1,
@@ -1585,12 +1576,12 @@
   ],
   "sufficiency": 0,
   "switcher_languages": [],
-  "switcher_unresolved": 0,
-  "verdict": "machine_translate"
+  "switcher_unresolved": 0
  },
  "parked_domain": {
   "authorship": "none",
   "by_language": {},
+  "classification": "unreachable",
   "declared_off_site": {
    "alternates": 0,
    "languages": []
@@ -1618,8 +1609,7 @@
   ],
   "sufficiency": 0,
   "switcher_languages": [],
-  "switcher_unresolved": 0,
-  "verdict": "unreachable"
+  "switcher_unresolved": 0
  },
  "persian_mission_page": {
   "authorship": "authored",
@@ -1633,6 +1623,7 @@
     "sufficiency": 3
    }
   },
+  "classification": "true_multilingual",
   "declared_off_site": {
    "alternates": 0,
    "languages": []
@@ -1686,8 +1677,7 @@
   ],
   "sufficiency": 3,
   "switcher_languages": [],
-  "switcher_unresolved": 0,
-  "verdict": "true_multilingual"
+  "switcher_unresolved": 0
  },
  "platform_locale_mirrors": {
   "authorship": "authored",
@@ -1701,6 +1691,7 @@
     "sufficiency": 3
    }
   },
+  "classification": "machine_translate",
   "declared_off_site": {
    "alternates": 0,
    "languages": []
@@ -1755,8 +1746,7 @@
   ],
   "sufficiency": 4,
   "switcher_languages": [],
-  "switcher_unresolved": 0,
-  "verdict": "machine_translate"
+  "switcher_unresolved": 0
  },
  "quoted_testimonial_only": {
   "authorship": "none",
@@ -1770,6 +1760,7 @@
     "sufficiency": 0
    }
   },
+  "classification": "english_only",
   "declared_off_site": {
    "alternates": 0,
    "languages": []
@@ -1811,8 +1802,7 @@
   ],
   "sufficiency": 0,
   "switcher_languages": [],
-  "switcher_unresolved": 0,
-  "verdict": "english_only"
+  "switcher_unresolved": 0
  },
  "server_plugin_page": {
   "authorship": "server_plugin",
@@ -1826,6 +1816,7 @@
     "sufficiency": 3
    }
   },
+  "classification": "true_multilingual",
   "declared_off_site": {
    "alternates": 0,
    "languages": []
@@ -1893,8 +1884,7 @@
   ],
   "sufficiency": 3,
   "switcher_languages": [],
-  "switcher_unresolved": 0,
-  "verdict": "true_multilingual"
+  "switcher_unresolved": 0
  },
  "skip_link_target_wrapper": {
   "authorship": "authored",
@@ -1908,6 +1898,7 @@
     "sufficiency": 3
    }
   },
+  "classification": "true_multilingual",
   "declared_off_site": {
    "alternates": 0,
    "languages": []
@@ -1959,8 +1950,7 @@
   ],
   "sufficiency": 3,
   "switcher_languages": [],
-  "switcher_unresolved": 0,
-  "verdict": "true_multilingual"
+  "switcher_unresolved": 0
  },
  "social_feed_container": {
   "authorship": "none",
@@ -1970,6 +1960,7 @@
     "sufficiency": 3
    }
   },
+  "classification": "english_only",
   "declared_off_site": {
    "alternates": 0,
    "languages": []
@@ -1999,12 +1990,12 @@
   ],
   "sufficiency": 0,
   "switcher_languages": [],
-  "switcher_unresolved": 0,
-  "verdict": "english_only"
+  "switcher_unresolved": 0
  },
  "social_page_for_a_website": {
   "authorship": "none",
   "by_language": {},
+  "classification": "unreachable",
   "declared_off_site": {
    "alternates": 0,
    "languages": []
@@ -2032,8 +2023,7 @@
   ],
   "sufficiency": 0,
   "switcher_languages": [],
-  "switcher_unresolved": 0,
-  "verdict": "unreachable"
+  "switcher_unresolved": 0
  },
  "south_asian_locale_tree": {
   "authorship": "authored",
@@ -2059,6 +2049,7 @@
     "sufficiency": 3
    }
   },
+  "classification": "true_multilingual",
   "declared_off_site": {
    "alternates": 0,
    "languages": []
@@ -2171,8 +2162,7 @@
   ],
   "sufficiency": 4,
   "switcher_languages": [],
-  "switcher_unresolved": 0,
-  "verdict": "true_multilingual"
+  "switcher_unresolved": 0
  },
  "spanish_section": {
   "authorship": "authored",
@@ -2186,6 +2176,7 @@
     "sufficiency": 4
    }
   },
+  "classification": "true_multilingual",
   "declared_off_site": {
    "alternates": 0,
    "languages": []
@@ -2273,8 +2264,7 @@
   ],
   "sufficiency": 4,
   "switcher_languages": [],
-  "switcher_unresolved": 0,
-  "verdict": "true_multilingual"
+  "switcher_unresolved": 0
  },
  "swahili_word_gate": {
   "authorship": "authored",
@@ -2288,6 +2278,7 @@
     "sufficiency": 3
    }
   },
+  "classification": "true_multilingual",
   "declared_off_site": {
    "alternates": 0,
    "languages": []
@@ -2341,8 +2332,7 @@
   ],
   "sufficiency": 3,
   "switcher_languages": [],
-  "switcher_unresolved": 0,
-  "verdict": "true_multilingual"
+  "switcher_unresolved": 0
  },
  "switcher_menu": {
   "authorship": "none",
@@ -2352,6 +2342,7 @@
     "sufficiency": 3
    }
   },
+  "classification": "english_only",
   "declared_off_site": {
    "alternates": 0,
    "languages": []
@@ -2385,8 +2376,7 @@
    "Spanish",
    "Vietnamese"
   ],
-  "switcher_unresolved": 1,
-  "verdict": "english_only"
+  "switcher_unresolved": 1
  },
  "tigrinya_pages": {
   "authorship": "authored",
@@ -2400,6 +2390,7 @@
     "sufficiency": 3
    }
   },
+  "classification": "true_multilingual",
   "declared_off_site": {
    "alternates": 0,
    "languages": []
@@ -2455,8 +2446,7 @@
   ],
   "sufficiency": 3,
   "switcher_languages": [],
-  "switcher_unresolved": 0,
-  "verdict": "true_multilingual"
+  "switcher_unresolved": 0
  },
  "ukrainian_pages": {
   "authorship": "authored",
@@ -2470,6 +2460,7 @@
     "sufficiency": 3
    }
   },
+  "classification": "true_multilingual",
   "declared_off_site": {
    "alternates": 0,
    "languages": []
@@ -2525,8 +2516,7 @@
   ],
   "sufficiency": 3,
   "switcher_languages": [],
-  "switcher_unresolved": 0,
-  "verdict": "true_multilingual"
+  "switcher_unresolved": 0
  },
  "unique_word_outside_the_window": {
   "authorship": "authored",
@@ -2536,6 +2526,7 @@
     "sufficiency": 2
    }
   },
+  "classification": "english_only",
   "declared_off_site": {
    "alternates": 0,
    "languages": []
@@ -2567,7 +2558,7 @@
   "read_quality": {
    "budget_exhausted": false,
    "clock_exhausted": false,
-   "escalated": false,
+   "escalated": true,
    "lid_absent": false,
    "pages_read": 1,
    "reads_failed": 0,
@@ -2586,8 +2577,7 @@
   ],
   "sufficiency": 2,
   "switcher_languages": [],
-  "switcher_unresolved": 0,
-  "verdict": "true_multilingual"
+  "switcher_unresolved": 0
  },
  "unnamed_translate_control": {
   "authorship": "unknown_widget",
@@ -2597,6 +2587,7 @@
     "sufficiency": 3
    }
   },
+  "classification": "english_only",
   "declared_off_site": {
    "alternates": 0,
    "languages": []
@@ -2626,8 +2617,7 @@
   ],
   "sufficiency": 0,
   "switcher_languages": [],
-  "switcher_unresolved": 0,
-  "verdict": "english_only"
+  "switcher_unresolved": 0
  },
  "unterminated_style_block": {
   "authorship": "none",
@@ -2637,6 +2627,7 @@
     "sufficiency": 3
    }
   },
+  "classification": "english_only",
   "declared_off_site": {
    "alternates": 0,
    "languages": []
@@ -2666,8 +2657,7 @@
   ],
   "sufficiency": 0,
   "switcher_languages": [],
-  "switcher_unresolved": 0,
-  "verdict": "english_only"
+  "switcher_unresolved": 0
  },
  "urdu_arabic_full_stop": {
   "authorship": "authored",
@@ -2681,6 +2671,7 @@
     "sufficiency": 3
    }
   },
+  "classification": "true_multilingual",
   "declared_off_site": {
    "alternates": 0,
    "languages": []
@@ -2734,21 +2725,21 @@
   ],
   "sufficiency": 3,
   "switcher_languages": [],
-  "switcher_unresolved": 0,
-  "verdict": "true_multilingual"
+  "switcher_unresolved": 0
  },
  "widget_over_authored_page": {
   "authorship": "authored",
   "by_language": {
    "English": {
-    "authorship": "authored",
-    "sufficiency": 3
+    "authorship": "client_widget",
+    "sufficiency": 0
    },
    "Spanish": {
     "authorship": "authored",
     "sufficiency": 3
    }
   },
+  "classification": "true_multilingual",
   "declared_off_site": {
    "alternates": 0,
    "languages": []
@@ -2773,7 +2764,6 @@
    }
   ],
   "languages": [
-   "English",
    "Spanish"
   ],
   "machine_translation": "Google Translate",
@@ -2799,11 +2789,11 @@
    9,
    10,
    12,
-   14
+   14,
+   18
   ],
   "sufficiency": 3,
   "switcher_languages": [],
-  "switcher_unresolved": 0,
-  "verdict": "true_multilingual"
+  "switcher_unresolved": 0
  }
 }

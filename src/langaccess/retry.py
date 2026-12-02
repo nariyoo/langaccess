@@ -1,11 +1,10 @@
 # -*- coding: utf-8 -*-
 """Re-read the sites a clean browser could not reach, through the browser the user already trusts.
 
-`unreachable` is the instrument's weakest outcome on every scoring ever run, and the cause is
-mostly the door and not the site: a bot wall that challenges a fresh headless Chromium seldom
-challenges the browser a person actually uses, with its own profile, its own history and its own
-network. Playwright can attach to that browser over the DevTools protocol, so the retry borrows
-it instead of imitating it.
+`unreachable` is mostly caused by a bot wall in front of the site, and a wall that challenges a
+fresh headless Chromium seldom challenges the browser a person uses, with its own profile and
+network.
+Playwright attaches to that browser over the DevTools protocol, so the retry borrows it.
 
     # start a SEPARATE Chrome profile once, with debugging on:
     #   Windows  chrome.exe --user-data-dir=%TEMP%\\la-retry --remote-debugging-port=9222
@@ -14,29 +13,23 @@ it instead of imitating it.
     #   Linux    google-chrome --user-data-dir=/tmp/la-retry --remote-debugging-port=9222
     langaccess retry run.jsonl --your-browser -o retried.jsonl
 
-A SEPARATE PROFILE, AND WHY THE INSTRUCTION SAYS SO. A debugging port on your everyday profile
-lets any local process, and any page able to reach 127.0.0.1, read the cookies and sessions of
-every site you are signed in to, for as long as the window is open. `--user-data-dir` gives the
-retry a profile of its own: it still carries a real browser's fingerprint and none of your
-logins. Nothing here can enforce that, so it is said in every
-place the command is written.
+A SEPARATE PROFILE. A debugging port on your everyday profile lets any local process, and any page
+able to reach 127.0.0.1, read the cookies and sessions of every site you are signed in to, for as
+long as the window is open. `--user-data-dir` gives the retry a profile with a real browser's
+fingerprint and none of your logins. Nothing here can check which profile the browser uses.
 
-Only the records a person would have to open anyway are retried, the ones `review.needs_human`
-already queues as unread. Everything else in the run is carried through byte-identical, and every
-retried record says how it was read: `read_with_user_browser` is stamped true, because a reading
-taken with a person's own fingerprint is a different observation from the clean-room one and a
-study must be able to separate the two. The clean reading it replaces is kept beside it under
-`clean_room_verdict`, so nothing is overwritten silently.
+Only the records `review.needs_human` already queues as unread are retried. Everything else is
+copied through byte-identical. Every retried record has `read_with_user_browser` set true, since a
+reading taken with a person's own fingerprint is a different observation from the clean-room one,
+and keeps the clean reading it replaces under `clean_room_classification`.
 
-WHAT THIS MODULE REFUSES TO DO WITH A RUN FILE. The addresses come out of a file, and a file
-arrives from a collaborator, a shared drive or an earlier run nobody has read since. Pointed at
-the user's own browser, on the user's own network, an address is an instruction: `http://
-169.254.169.254/…` is a cloud metadata service, `http://192.168.1.1/admin` is a router, and
-`--keep-pages` would write whatever came back into the output. So the retry admits `http` and
-`https` on the default ports and nothing else, refuses a private or loopback host by handing
-`block_private_hosts` to every read, and counts what it refused in its own report rather than
-passing over it in silence. The clean-room audit makes that guard optional because a study may
-deliberately audit an intranet; borrowing somebody's browser is not that case.
+ADDRESS GUARD. The addresses come from a file, and pointed at the user's own browser on the user's
+own network an address is an instruction: `http://169.254.169.254/…` is a cloud metadata service,
+`http://192.168.1.1/admin` is a router, and `--keep-pages` would write whatever came back into the
+output. So the retry admits `http` and `https` on the default ports only, refuses private and
+loopback hosts by handing `block_private_hosts` to every read, and counts what it refused in its
+report. The clean-room audit makes that guard optional for intranet studies; borrowing somebody's
+browser is not that case.
 """
 import asyncio
 import ipaddress
@@ -54,9 +47,8 @@ DEFAULT_CDP = 'http://localhost:9222'
 DEFAULT_TIMEOUT = 120
 ALLOWED_SCHEMES = ('http', 'https')
 ALLOWED_PORTS = (None, 80, 443)
-# The same ports in the form `auditable_url` takes. That function tests `port is not None` itself,
-# so the None that stands for "no port in the address" is not passed to it and would otherwise be
-# printed back at a person as a port they could have typed.
+# The same ports in the form `auditable_url` takes. None ("no port in the address") is left out,
+# since that function tests for it itself and would otherwise print it back as a port.
 _AUDITABLE_PORTS = tuple(p for p in ALLOWED_PORTS if p is not None)
 
 START_CHROME = (
@@ -71,8 +63,8 @@ START_CHROME = (
 class BrowserNotAttached(RuntimeError):
     """No browser is listening where the retry was told to attach.
 
-    Its own class so the command line can answer with the exit code it reserves for a machine that
-    cannot run a browser, rather than a traceback on the code reserved for a crash.
+    Its own class so the command line can answer with the exit code reserved for a machine that
+    cannot run a browser, not a crash.
     """
 
 
@@ -81,19 +73,8 @@ def refused(url):
 
     Read before anything is opened. Loopback and private addresses are refused by literal too, so
     a run file naming `http://127.0.0.1:9222/json/new` is stopped here and not only by the host
-    guard inside the audit.
-
-    The scheme, the port and the shape of the string are `auditable_url`'s question, and it is
-    asked here rather than answered again, so that the two front doors cannot disagree about what
-    an address is. They did disagree until this was written. This function put `https://` in front
-    of any string with no `://` in it and read the result with `urlsplit`, which is the defect
-    0.2.0 repaired in `auditable_url` and left standing here: `mailto:person@example.org` parsed to
-    a URL whose userinfo is `mailto:person` and whose host is `example.org`, so `refused` answered
-    it with the empty string and an email address in a column of websites was an address this
-    retry would open in somebody's own browser. Of the seven non-web schemes tried by hand against
-    0.1.0, that was the one that came through; `tel:`, `javascript:`, `data:` and `about:` were
-    stopped, but by the port test, which reported that the address does not hold a readable port
-    rather than that it is not a website.
+    guard inside the audit. The scheme, port and shape of the string are delegated to
+    `auditable_url`, so the two front doors agree on what an address is (`mailto:` included).
     """
     if not url:
         return 'no address on the record'
@@ -107,10 +88,9 @@ def refused(url):
         ip = ipaddress.ip_address(host)
     except ValueError:
         return ''            # a name, resolved and guarded inside the audit
-    # `not ip.is_global` is the same test the web front door uses in `public_http_url`, so the two
-    # agree on what "private" means; the explicit flags stay for the message and because is_global
-    # alone does not name which one it was. It also catches the shared and reserved ranges a flag
-    # list misses, carrier NAT (100.64.0.0/10) among them.
+    # `not ip.is_global` is the test `public_http_url` uses, so the two agree on "private"; it also
+    # catches shared and reserved ranges such as carrier NAT (100.64.0.0/10). The explicit flags
+    # are kept for readability.
     if (ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_reserved
             or not ip.is_global):
         return 'the address is a private or loopback host'
@@ -137,14 +117,13 @@ async def retry_unreachable_async(run, cdp=DEFAULT_CDP, browser=None, timeout=DE
     it is the user's own: `pw.stop()` disconnects, and `_audit_async` closes every context it
     opened in its own `finally`.
 
-    `timeout` bounds each site, and it is the whole reason the parameter exists: without a
-    deadline every clock guard inside the audit is inert, and one page with a long switcher can
-    hold a borrowed browser for the better part of an hour. A site that exceeds it is left as the
-    unreachable reading it already was, with the timeout in its note.
+    `timeout` bounds each site; without it every clock guard inside the audit is inert, and one page
+    with a long switcher can hold a borrowed browser for most of an hour. A site that exceeds it
+    keeps its unreachable reading, with the timeout in its note.
 
-    `output`, when given, is appended to as each retried record lands, so a run interrupted after
-    an hour of browser reads keeps what it read. The caller still writes the whole file at the
-    end; the appended file is the crash copy, and it is named `<output>.part`.
+    `output`, when given, is appended to as each retried record is read, so an interrupted run keeps
+    what it read. The caller still writes the whole file at the end; the appended file is the crash
+    copy, `<output>.part`.
     """
     records = list(read_store(run)) if isinstance(run, (str, bytes)) else [
         dict(r) for r in run]
@@ -156,9 +135,8 @@ async def retry_unreachable_async(run, cdp=DEFAULT_CDP, browser=None, timeout=DE
         return records, report
 
     part = (output + '.part') if output else ''
-    # the crash copy starts EMPTY on every retry: it is removed by a finished write_retry,
-    # so one surviving a kill would otherwise take this run's appends on top of the last
-    # run's and hold two rows for one record
+    # the crash copy starts EMPTY on every retry; one surviving a kill would otherwise hold two rows
+    # for one record
     if part and os.path.exists(part):
         os.remove(part)
     own_attach = browser is None
@@ -186,15 +164,15 @@ async def retry_unreachable_async(run, cdp=DEFAULT_CDP, browser=None, timeout=DE
                 continue
             d = r.to_dict(with_pages=keep_pages)
             d['read_with_user_browser'] = True
-            d['clean_room_verdict'] = old.get('verdict', '')
+            d['clean_room_classification'] = old.get('classification', '')
             for k in ('site_id',):
                 if old.get(k):
                     d[k] = old[k]
             records[i] = d
             report['retried'] += 1
-            if d['verdict'] != 'unreachable':
+            if d['classification'] != 'unreachable':
                 report['now_read'] += 1
-                report['moved'].append((url, d['verdict']))
+                report['moved'].append((url, d['classification']))
             else:
                 report['still_unreachable'] += 1
             if part:
@@ -218,15 +196,15 @@ def retry_text(report, output=''):
     add('    still unreachable            %d' % report['still_unreachable'])
     if report.get('timed_out'):
         add('      of those, timed out         %d' % report['timed_out'])
-    for url, verdict in report['moved']:
-        add('      %s -> %s' % (url, verdict))
+    for url, classification in report['moved']:
+        add('      %s -> %s' % (url, classification))
     if report.get('refused'):
         add('  refused, never opened   %d' % len(report['refused']))
         for url, why in report['refused']:
             add('      %s   (%s)' % (url or '(no address)', why))
     if report['now_read']:
         add('  each retried record carries read_with_user_browser and keeps the clean-room '
-            'verdict beside the new one')
+            'classification beside the new one')
     if output:
         add('  written to %s' % output)
     return '\n'.join(out)
@@ -235,10 +213,9 @@ def retry_text(report, output=''):
 def write_retry(records, path):
     """The run with the retried records in place, written whole and moved into place.
 
-    Written to a temporary beside the destination and renamed, so an interrupted write cannot
-    leave a half file at the path a later stage will read as a run. The rename waits out a
-    destination another process is holding open, and raises `ReplaceBlocked` naming the finished
-    file when it cannot be made; see `files.replace_atomically`.
+    Written to a temporary beside the destination and moved into place with
+    `files.replace_atomically`, which raises `ReplaceBlocked` naming the finished file when the
+    move cannot be made.
     """
     tmp = path + '.tmp'
     opener = (lambda: gzip.open(tmp, 'wt', encoding='utf-8')) if str(path).endswith('.gz') \

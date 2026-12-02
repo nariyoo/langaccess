@@ -1,23 +1,15 @@
 # -*- coding: utf-8 -*-
 """The address as it was given, and the resume that needs it.
 
-WHY THE FIELD EXISTS, measured rather than supposed. `Result.url` is where the browser ended up,
-which is the address to quote beside a finding and the wrong one to join a table on. On the
-1,000-site round of 2026-08-07, 209 of the 1,000 results came back under an address that is not in
-the frame they were drawn from, and the strata analysis of that run joined 791 rows and gave up on
-the rest. A run whose output cannot be matched to its own input list has lost the link between a
-verdict and everything else known about that organization, and no amount of care downstream puts it
-back.
+`Result.url` is where the browser ended up: the address to quote beside a finding and the wrong
+one to join a table on, since redirects move many sites off the address in the frame. Every
+`Result` therefore holds `requested_url`, the string the caller handed over, before a scheme was
+added and before any redirect. The live path records it, a re-judge copies it rather than
+re-deriving it, and a record written before the field existed still reads.
 
-So every `Result` now carries `requested_url`, the string the caller handed over, before a scheme
-was added and before any redirect. The tests below hold three things to that: the live path records
-it, a re-judge carries it rather than re-deriving it, and a record written before the field existed
-still reads.
-
-`--resume` is what the field makes possible. It skips the addresses a previous run finished, and the
-one thing it must never do is skip them quietly: the counts go to stderr every time, including the
-count of rows too old to carry the field, because those are matched on the redirected address and a
-site that moved will be read twice.
+`--resume` skips the addresses a previous run finished, and never quietly: the counts go to stderr
+every time, including the count of rows too old to carry the field, because those are matched on
+the redirected address and a site that moved will be read twice.
 """
 import gzip
 import json
@@ -44,7 +36,7 @@ def test_the_field_sits_beside_the_url_and_not_at_the_end():
 
 
 def test_a_record_written_before_the_field_still_reads():
-    old = {'url': 'https://a.org/', 'verdict': 'english_only', 'languages': ['English'],
+    old = {'url': 'https://a.org/', 'classification': 'english_only', 'languages': ['English'],
            'pages': {}}
     r = rejudge(old)
     assert r.requested_url == ''
@@ -53,7 +45,7 @@ def test_a_record_written_before_the_field_still_reads():
 
 def test_a_rejudge_carries_the_address_rather_than_re_deriving_it():
     rec = {'url': 'https://www.moved.org/', 'requested_url': 'moved.org',
-           'verdict': 'english_only', 'languages': ['English'], 'pages': {}}
+           'classification': 'english_only', 'languages': ['English'], 'pages': {}}
     assert rejudge(rec).requested_url == 'moved.org'
 
 
@@ -113,7 +105,7 @@ def test_a_gzipped_store_is_read(tmp_path):
 def _stub(monkeypatch, seen):
     async def fake(u, deep=False, timeout=None, **kw):
         seen.append(u)
-        return Result(url=u, requested_url=u, verdict='english_only')
+        return Result(url=u, requested_url=u, classification='english_only')
     monkeypatch.setattr(CLI, 'audit_async', fake)
 
 
@@ -130,8 +122,8 @@ def test_resume_audits_only_what_is_left_and_says_how_many(tmp_path, capsys, mon
 
 
 def test_a_redirected_address_is_not_read_twice(tmp_path, capsys, monkeypatch):
-    """The defect the field exists for. The previous run recorded a different `url`, and matching on
-    that would put this address back on the list every time the run is resumed."""
+    """The previous run recorded a different `url`; matching on that would put this address back on
+    the list every time the run is resumed."""
     prev = _run_file(tmp_path, [{'requested_url': 'moved.org', 'url': 'https://www.newname.org/'}])
     lst = tmp_path / 'sites.txt'
     lst.write_text('moved.org\nstill.org\n', encoding='utf-8')
@@ -156,7 +148,7 @@ def test_an_unreachable_row_counts_as_done(tmp_path, monkeypatch):
     """Resume is resume. Re-reading the sites a run could not reach is what `retry` is for, and
     doing it here would change unreachable rows every time a run was continued."""
     prev = _run_file(tmp_path, [{'requested_url': 'wall.org', 'url': 'https://wall.org/',
-                                 'verdict': 'unreachable'}])
+                                 'classification': 'unreachable'}])
     lst = tmp_path / 'sites.txt'
     lst.write_text('wall.org\nok.org\n', encoding='utf-8')
     seen = []
@@ -187,3 +179,48 @@ def test_a_rejected_address_is_still_rejected_on_a_resumed_run(tmp_path, capsys,
     assert 'its scheme is' in err
     assert code == CLI.EXIT_INPUT_REJECTED
     assert seen == ['b.org']
+
+
+# ------------------------------------------------------------------------- one build per file
+
+
+def _other_build_run(tmp_path):
+    prev = _run_file(tmp_path, [
+        {'requested_url': 'a.org', 'url': 'https://www.a.org/', 'tool_build': '000000000000'}])
+    lst = tmp_path / 'sites.txt'
+    lst.write_text('a.org\nb.org\n', encoding='utf-8')
+    return prev, str(lst)
+
+
+def test_a_resume_onto_another_builds_rows_is_refused(tmp_path, capsys, monkeypatch):
+    """A file two builds wrote holds two instruments. The refusal names both and the way out."""
+    prev, lst = _other_build_run(tmp_path)
+    seen = []
+    _stub(monkeypatch, seen)
+    with pytest.raises(SystemExit):
+        CLI.main(['--from-file', lst, '--resume', prev])
+    err = capsys.readouterr().err
+    assert '000000000000 (1 rows)' in err and '--resume-mixed-builds' in err
+    assert not seen
+
+
+def test_the_refusal_is_lifted_by_name_and_said(tmp_path, capsys, monkeypatch):
+    prev, lst = _other_build_run(tmp_path)
+    seen = []
+    _stub(monkeypatch, seen)
+    assert CLI.main(['--from-file', lst, '--resume', prev,
+                     '--resume-mixed-builds']) == CLI.EXIT_OK
+    assert len(seen) == 1
+    assert '000000000000 (1 rows)' in capsys.readouterr().err
+
+
+def test_rows_of_this_build_and_rows_before_the_field_resume_as_before(tmp_path, monkeypatch):
+    prev = _run_file(tmp_path, [
+        {'requested_url': 'a.org', 'url': 'https://www.a.org/', 'tool_build': CLI.build_id()},
+        {'requested_url': 'b.org', 'url': 'https://b.org/'}])
+    lst = tmp_path / 'sites.txt'
+    lst.write_text('a.org\nb.org\nc.org\n', encoding='utf-8')
+    seen = []
+    _stub(monkeypatch, seen)
+    assert CLI.main(['--from-file', str(lst), '--resume', prev]) == CLI.EXIT_OK
+    assert len(seen) == 1

@@ -5,14 +5,10 @@ Rule 13 says an archive page does not carry the reading. The event-page half say
 or calendar page cannot be the SOLE carrier of a language's page-rung finding: when every
 page-rung item for a language sits at an event address and no non-event item reaches the notice
 rung, the event-page evidence is set aside at counting time, exactly as an archive address is.
-Decided 2026-08-07 against the r2 settled standard (0 of 1,027 stored readings moved, and the 11
-sites carrying event-page evidence all had corroborating non-event pages) and sized on a later
-draw (1 of 720 moved).
 
-The records here are synthetic store records judged through `langaccess.rejudge`, which is the
-same judging entry the engineering tests use for stored captures: no browser, no network, the
-same `counted_evidence` / `verdict_for` the live audit applies. Every address is under
-`.example`, and every paragraph is invented.
+The records are synthetic store records judged through `langaccess.rejudge`: no browser, no
+network, the same `counted_evidence` / `classification_for` the live audit applies. Every address is
+under `.example`, and every paragraph is invented.
 """
 import pytest
 
@@ -42,7 +38,7 @@ def _html(text, widget=False):
 def _record(url, pages):
     """A record in the shape `store=` writes, with pages only: rejudge derives the evidence."""
     return {'url': url, 'pages': pages, 'evidence': [], 'note': '', 'pages_read': len(pages),
-            'verdict': '', 'rules': [], 'machine_translation': ''}
+            'classification': '', 'rules': [], 'machine_translation': ''}
 
 
 def _event_only_site(widget=False):
@@ -74,20 +70,21 @@ def _two_ordinary_pages_site():
 # ------------------------------------------------- the sole event page does not carry the site
 def test_the_sole_event_page_does_not_carry_the_page_rung():
     r = LA.rejudge(_event_only_site(widget=False))
-    assert r.verdict == 'english_only'
+    assert r.classification == 'english_only'
     assert 'Spanish' not in r.languages
     assert 13 in r.rules, 'the event-page half reports under rule 13\'s own id'
 
     rw = LA.rejudge(_event_only_site(widget=True))
     assert rw.machine_translation, 'the widget fixture has to carry a named widget'
-    assert rw.verdict == 'machine_translate'
+    assert rw.classification == 'machine_translate'
     assert 'Spanish' not in rw.languages
-    assert 13 in rw.rules
+    # Under a widget, a page not confirmed in the server's response is the widget's (C2 condition
+    # 3), so it is never counted and rule 13 has nothing to set aside here.
 
 
 def test_the_set_aside_evidence_keeps_its_address_on_the_record():
-    """Applied at counting time and not at reading time, exactly as the archive half is: the
-    Spanish is still read, quoted and on the record with the address that disqualified it."""
+    """Applied at counting time, as the archive half is: the Spanish is still read, quoted and on
+    the record with the address that disqualified it."""
     r = LA.rejudge(_event_only_site())
     aside = [e for e in r.evidence
              if LA._ev_lang(e) == 'Spanish' and LA._event_page_url(LA._ev_url(e))]
@@ -99,7 +96,7 @@ def test_the_set_aside_evidence_keeps_its_address_on_the_record():
 # ------------------------------------------------- a services page beside the event page
 def test_a_services_page_beside_the_event_page_moves_nothing():
     r = LA.rejudge(_event_beside_services_site())
-    assert r.verdict == 'true_multilingual'
+    assert r.classification == 'true_multilingual'
     assert 'Spanish' in r.languages
     # and the event page itself is still counted, because the language has non-event support
     counted = LA.counted_evidence(r.evidence, r.machine_translation)
@@ -111,7 +108,7 @@ def test_a_services_page_beside_the_event_page_moves_nothing():
 # ------------------------------------------------------------- two non-event Spanish pages
 def test_two_ordinary_spanish_pages_move_nothing():
     r = LA.rejudge(_two_ordinary_pages_site())
-    assert r.verdict == 'true_multilingual'
+    assert r.classification == 'true_multilingual'
     assert 'Spanish' in r.languages
     assert 13 not in r.rules
 

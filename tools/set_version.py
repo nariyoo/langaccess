@@ -1,10 +1,8 @@
 # -*- coding: utf-8 -*-
 """Move the version everywhere it is written down, or say where it is out of step.
 
-`pyproject.toml` reads the version from one place - `__version__` in `src/langaccess/__init__.py` -
-so an installed copy and the source tree can never disagree about which build produced a reading.
-But the number is also QUOTED in eight other files, as a statement about which instrument a figure
-belongs to, and those do not follow automatically:
+`pyproject.toml` reads the version from `__version__` in `src/langaccess/__init__.py`. The number
+is also quoted in the files below, which do not follow automatically:
 
     CITATION.cff          the version a citation names
     README.md             the suggested methods sentence, and the comparability note
@@ -14,8 +12,7 @@ belongs to, and those do not follow automatically:
     tests/test_review.py  a fixture's tool_version
 
 Run with no argument to REPORT what each file says. Run with a version to rewrite them. Nothing is
-written unless every file is found and every occurrence is unambiguous, so a partial rewrite - the
-state where the package says one version and the citation says another - cannot happen.
+written unless every file is found and every occurrence is unambiguous, so no rewrite is partial.
 
     python tools/set_version.py            # report
     python tools/set_version.py 0.2.0      # rewrite

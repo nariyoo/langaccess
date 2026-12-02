@@ -1,16 +1,13 @@
 # Citation File Format 1.2.0. https://citation-file-format.github.io/
 #
-# There is no `doi` field. This software has no DOI and none should be cited for it. Release 0.2.0
-# is archived as the GitHub release `v0.2.0` at
-# https://github.com/nariyoo/langaccess/releases/tag/v0.2.0 and as the PyPI distribution
-# https://pypi.org/project/langaccess/0.2.0/.
+# There is no `doi` field. This software has no DOI and none should be cited for it. Releases are
+# archived at https://github.com/nariyoo/langaccess/releases and
+# https://pypi.org/project/langaccess/.
 #
-# The version belongs in the citation: a verdict is the output of one rule set, so a citation that
-# does not name the version has not said which instrument produced its numbers.
+# Cite the version: a classification is the output of one rule set.
 #
-# `.zenodo.json` sits beside this file. Zenodo is the only reader of it, and only if this
-# repository is ever connected to Zenodo. It is not connected, and nothing here is deposited there.
-# Where both files are present Zenodo uses `.zenodo.json` alone and ignores this file entirely
+# `.zenodo.json` beside this file is read only by Zenodo, to which this repository is not connected.
+# Where both files are present Zenodo uses `.zenodo.json` alone and ignores this file
 # (https://help.zenodo.org/docs/github/describe-software/), so the two files hold the same facts in
 # two vocabularies and are edited together.
 #
@@ -32,8 +29,8 @@ authors:
     orcid: "https://orcid.org/0000-0002-8467-7048"
     email: nariyoo@umich.edu
     affiliation: University of Michigan School of Social Work
-version: 0.2.0
-date-released: 2026-09-18
+version: 0.3.0
+date-released: 2026-12-01
 repository-code: "https://github.com/nariyoo/langaccess"
 license:
   - MIT

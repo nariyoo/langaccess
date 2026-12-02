@@ -1,20 +1,12 @@
 # -*- coding: utf-8 -*-
 """Moving a finished file onto the path it replaces, when the machine will not let go of it.
 
-Found on 2026-08-08 by running this package's own suite three times over: one run in three failed
-inside `langaccess ingest` with PermissionError, WinError 5, out of `os.replace`. Nothing in the
-code had changed between the runs. On Windows a replace is refused while any other process holds
-the destination open, and a virus scanner or a search indexer reading a file the moment after it is
-written is enough to do it.
+On Windows `os.replace` is refused while any other process holds the destination open, and a virus
+scanner or a search indexer reading a file just written is enough. The move waits the holder out;
+where it still cannot be made, the message names the finished file and the command exits 7.
 
-The failure mattered because of which file it was. `ingest` is how a hand-coding round enters a run,
-and what the person saw was a traceback and a coding round that appeared to be gone. It was never
-gone: the settled run had already been written whole, beside the destination, under a temporary
-name. So the move now waits the holder out, and where it still cannot be made the message names the
-finished file and the command exits 7 instead of raising.
-
-The first test here takes a real exclusive lock on Windows, so the defect is reproduced rather than
-described. Everywhere else it is simulated, because POSIX permits the rename regardless.
+The first test takes a real exclusive lock on Windows. Elsewhere it is simulated, because POSIX
+permits the rename regardless.
 """
 import json
 import os
@@ -28,7 +20,7 @@ from langaccess.files import ReplaceBlocked, replace_atomically
 
 def _run_file(tmp_path, name='run.jsonl'):
     p = tmp_path / name
-    p.write_text(json.dumps({'url': 'https://a.org/', 'verdict': 'english_only',
+    p.write_text(json.dumps({'url': 'https://a.org/', 'classification': 'english_only',
                              'languages': ['English'], 'pages': []}) + '\n', encoding='utf-8')
     return str(p)
 
@@ -45,7 +37,7 @@ def test_a_replace_nothing_is_holding_just_happens(tmp_path):
 
 @pytest.mark.skipif(sys.platform != 'win32', reason='POSIX renames over an open file')
 def test_a_destination_held_open_is_reported_and_not_lost(tmp_path):
-    """The real defect, with a real lock: the finished file survives and is named."""
+    """With a real lock, the finished file survives and is named."""
     target = tmp_path / 'run.jsonl'
     target.write_text('old\n', encoding='utf-8')
     tmp = tmp_path / 'run.jsonl.tmp'
@@ -90,7 +82,7 @@ def test_a_failure_that_is_not_a_holder_is_raised(tmp_path, monkeypatch):
 
 def test_ingest_answers_a_blocked_write_with_a_sentence_and_code_seven(tmp_path, capsys,
                                                                       monkeypatch):
-    """What the person running the coding round sees. Not a traceback, and not exit 1."""
+    """A sentence and exit 7, not a traceback or exit 1."""
     run = _run_file(tmp_path)
     sheet = str(tmp_path / 'review.csv')
     assert CLI.main(['review', run, '-o', sheet]) == CLI.EXIT_OK

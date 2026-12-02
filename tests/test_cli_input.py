@@ -1,22 +1,10 @@
 # -*- coding: utf-8 -*-
 """What the command line does with input that is not what it was asked for.
 
-Three defects found on 2026-08-08 by using the installed tool as a first-time user would, and one of
-them is the class this project cares about most.
-
-`langaccess "hello world"` and `langaccess htp://example.org` both printed `verdict unreachable`.
-The tool put https:// in front of whatever it was handed, failed to open it, and recorded that
-failure as a reading: in a study those rows are counted as sites that could not be reached, when the
-truth is that nobody ever gave the tool a site. The second is the worse of the two, because a scheme
-one letter out of true is a typo nobody notices in a thousand-row file and the row it produces looks
-like every other unreachable row. A string that is not an address now gets no verdict at all.
-
-`--from-file` on a path that does not exist raised a traceback ending inside `_urls_from_file` and
-exited 1, the code reserved for this tool having crashed, while an EMPTY file already answered with
-one clean sentence. The two are now the same answer.
-
-`--output` without `--json` is documented as ignored and the sentence saying so was printed on one
-of the two paths through the command line and not on the other.
+A string that is not an address (`hello world`, `htp://example.org`) receives no classification: an
+`unreachable` row for it would count as a site that could not be reached when no site was given.
+`--from-file` on a missing path answers with one sentence, as an empty file does. `--output`
+without `--json` is said to be ignored on every path through the command line.
 
 Nothing here starts a browser. The audit is a stub that records which addresses reached it, which is
 also how the first group of tests proves the rejected ones reached nothing.
@@ -35,7 +23,7 @@ def _recording_stub(seen):
     """An audit_async that answers every address and records the ones it was asked for."""
     async def fake(u, deep=False, timeout=None):
         seen.append(u)
-        return Result(url=u, verdict='english_only')
+        return Result(url=u, classification='english_only')
     return fake
 
 
@@ -77,8 +65,7 @@ def test_what_is_not_an_address_is_rejected_with_a_reason(raw, in_reason):
 def test_a_host_and_a_port_are_not_a_scheme(raw):
     """The rule that rejects `mailto:a@b.c` reads a colon, and a colon is also how a port is
     written. Everything here carries one and is still an address. An IPv6 literal is not in the
-    list because `[::1]` has no dot in it and the host rule has always refused it, which is a
-    separate question from this one."""
+    list because `[::1]` has no dot in it and the host rule refuses it separately."""
     assert auditable_url(raw).lower().startswith(('http://', 'https://'))
 
 
@@ -88,11 +75,9 @@ def test_a_host_and_a_port_are_not_a_scheme(raw):
     'about:blank', 'mailto:', 'tel:',
 ])
 def test_a_scheme_that_is_not_the_web_is_rejected(raw):
-    """0.1.0 accepted every one of these. None of them carries `//`, so the normalisation put
-    `https://` on the front, and what came out the other side was a URL: `https://mailto:a@b.c`
-    parses with userinfo `mailto:a` and host `b.c`, which has a dot in it and passed every test the
-    function had. An email address in a column of websites became a site, and a verdict was
-    recorded against whatever `b.c` turned out to be."""
+    """None of these carries `//`, so prepending `https://` would make a URL: `https://mailto:a@b.c`
+    parses with userinfo `mailto:a` and host `b.c`, and an email address in a column of websites
+    would become a site."""
     with pytest.raises(AddressRejected) as e:
         auditable_url(raw)
     assert e.value.raw == raw
@@ -100,8 +85,8 @@ def test_a_scheme_that_is_not_the_web_is_rejected(raw):
 
 
 def test_the_mailto_host_is_never_what_gets_fetched():
-    """The defect stated as the thing that must not happen: no address whose host was invented by
-    reading an email address as userinfo comes back out of this function."""
+    """No address whose host was invented by reading an email address as userinfo comes back out
+    of this function."""
     with pytest.raises(AddressRejected) as e:
         auditable_url('mailto:staff@office.example')
     assert 'mailto' in e.value.reason
@@ -128,9 +113,8 @@ def test_the_general_rule_covers_a_scheme_nobody_listed():
 
 
 def test_the_scheme_typo_is_not_swallowed_by_the_normalisation():
-    """The defect underneath the defect. The old normalisation prepended https:// to anything that
-    did not start with `http`, so `htp://example.org` became `https://htp://example.org`, whose
-    scheme is https, and the scheme test never saw the typo it exists to catch."""
+    """Prepending https:// to anything not starting with `http` would make `htp://example.org` into
+    `https://htp://example.org`, whose scheme is https, and hide the typo from the scheme test."""
     with pytest.raises(AddressRejected) as e:
         auditable_url('htp://example.org')
     assert 'htp' in e.value.reason
@@ -148,15 +132,15 @@ def test_a_port_limit_applies_only_where_it_is_asked_for():
 
 
 @pytest.mark.parametrize('raw', ['hello world', 'htp://example.org', 'https://example.org/a b'])
-def test_a_string_that_is_not_an_address_gets_no_verdict(raw, monkeypatch, capsys):
-    """The defect. No browser is started, no result is printed, and the exit code is not 0."""
+def test_a_string_that_is_not_an_address_gets_no_classification(raw, monkeypatch, capsys):
+    """No browser is started, no result is printed, and the exit code is not 0."""
     seen = []
     monkeypatch.setattr(CLI, 'audit_async', _recording_stub(seen))
     assert CLI.main(['--json', raw]) == CLI.EXIT_INPUT_REJECTED
     got = capsys.readouterr()
     assert seen == [], 'a string that is not an address must never reach the audit'
     assert [l for l in got.out.splitlines() if l.strip()] == [], (
-        'a rejected input must produce no result line at all, and above all no verdict')
+        'a rejected input must produce no result line at all, and above all no classification')
     assert 'unreachable' not in got.out and 'unreachable' not in got.err
     assert repr(raw) in got.err or raw in got.err, 'the rejected string has to be named'
 
@@ -212,7 +196,7 @@ def test_the_rejected_input_code_is_its_own(monkeypatch):
 
 def test_a_missing_browser_still_outranks_a_rejected_input(monkeypatch, capsys):
     """Both wrong at once. The browser is the more serious statement, because it means nothing was
-    read at all, so it is the one the exit code carries."""
+    read at all, so it is the one the exit code reports."""
     from langaccess.core import BrowserUnavailable
 
     async def fake(u, deep=False, timeout=None):
@@ -226,7 +210,7 @@ def test_a_missing_browser_still_outranks_a_rejected_input(monkeypatch, capsys):
 
 
 def test_a_list_read_from_a_file_is_checked_the_same_way(monkeypatch, capsys, tmp_path):
-    """The case the defect matters in. A thousand-line file with four typos in it."""
+    """A thousand-line file with four typos in it."""
     f = tmp_path / 'sites.txt'
     f.write_text('first.org\nhtp://second.org\n# a comment\nthird.org\n', encoding='utf-8')
     seen = []
@@ -240,8 +224,7 @@ def test_a_list_read_from_a_file_is_checked_the_same_way(monkeypatch, capsys, tm
 
 
 def test_a_from_file_path_that_does_not_exist_is_one_line_and_not_a_traceback(capsys, tmp_path):
-    """It exited 1 through a traceback ending in `_urls_from_file`. 1 is the code reserved for this
-    tool having crashed, and the path the user mistyped was not in the message at all."""
+    """Exit 1 is reserved for this tool having crashed; the message names the mistyped path."""
     missing = tmp_path / 'nope.txt'
     with pytest.raises(SystemExit) as e:
         CLI.main(['--json', '--from-file', str(missing)])
@@ -273,7 +256,7 @@ def test_a_from_file_that_is_not_utf8_is_named_as_that(capsys, tmp_path):
 
 
 def test_an_empty_from_file_answers_the_way_it_always_did(capsys, tmp_path):
-    """The behaviour the three above were made consistent with: one sentence, and EXIT_USAGE."""
+    """One sentence, and EXIT_USAGE, like the three above."""
     f = tmp_path / 'empty.txt'
     f.write_text('', encoding='utf-8')
     with pytest.raises(SystemExit) as e:
@@ -283,8 +266,7 @@ def test_an_empty_from_file_answers_the_way_it_always_did(capsys, tmp_path):
 
 
 def test_calibrate_answers_a_missing_list_the_same_way(capsys, tmp_path):
-    """`calibrate --from-file` reads the list through the same function and used to raise the same
-    traceback."""
+    """`calibrate --from-file` reads the list through the same function."""
     with pytest.raises(SystemExit) as e:
         CLI.main(['calibrate', '--from-file', str(tmp_path / 'nope.txt')])
     assert e.value.code == CLI.EXIT_USAGE
@@ -315,10 +297,9 @@ def test_output_without_json_is_said_once_on_a_long_run(monkeypatch, capsys, tmp
 
 
 def test_output_without_json_is_said_on_the_rejudge_path_too(capsys, tmp_path):
-    """The half of the defect that was still silent. `--rejudge` returns before the sentence used to
-    be printed, so a re-judgement asked to write a file wrote nothing and said nothing."""
+    """`--rejudge` returns early, so the sentence has to be printed on its path as well."""
     store = tmp_path / 'store.jsonl'
-    store.write_text(json.dumps({'url': 'https://first.org', 'verdict': 'english_only',
+    store.write_text(json.dumps({'url': 'https://first.org', 'classification': 'english_only',
                                  'pages': []}) + '\n', encoding='utf-8')
     out = tmp_path / 'out.jsonl'
     CLI.main(['--rejudge', str(store), '--output', str(out)])
@@ -339,8 +320,7 @@ def _rejudge_refusal(argv, capsys):
 
 
 def test_a_rejudge_path_that_does_not_exist_is_one_line_and_not_a_traceback(capsys, tmp_path):
-    """Found on 2026-08-08 the same way `--from-file` was: the tool exited 1, the code reserved for
-    having crashed, with a traceback ending inside `read_store`."""
+    """One sentence, not a traceback inside `read_store` and exit 1."""
     err = _rejudge_refusal(['--rejudge', str(tmp_path / 'nope.jsonl')], capsys)
     assert 'does not exist' in err and '--store' in err
     assert 'Traceback' not in err
@@ -365,15 +345,15 @@ def test_a_rejudge_name_ending_gz_on_bytes_that_are_not_gzip(capsys, tmp_path):
 
 
 def test_a_rejudge_file_of_json_that_is_not_captures(capsys, tmp_path):
-    """Valid JSON, one object per line, and nothing in it a judgement can be made from. This one
-    raised nothing at all: every line came back `unreachable` with an empty address, which is the
-    address defect wearing a different flag, so it is refused by the count of rows naming a site."""
+    """Valid JSON, one object per line, and nothing in it a judgment can be made from. Every line
+    would come back `unreachable` with an empty address, so it is refused by the count of rows
+    naming a site."""
     bad = tmp_path / 'other.jsonl'
     bad.write_text(''.join(json.dumps({'a': i}) + '\n' for i in range(3)), encoding='utf-8')
     err = _rejudge_refusal(['--rejudge', str(bad)], capsys)
     assert 'not a capture' in err and 'unreachable' in err
     assert 'Traceback' not in err
-    assert 'verdict' not in capsys.readouterr().out
+    assert 'classification' not in capsys.readouterr().out
 
 
 def test_a_capture_whose_sites_failed_is_still_judged(capsys, tmp_path):

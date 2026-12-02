@@ -1,13 +1,8 @@
 # -*- coding: utf-8 -*-
 """The settings a run can be given: the page budget, the pause between fetches, the gate.
 
-All three were reachable only by editing the source until 2026-08-07. The pause did not exist at
-all, which mattered because `--ignore-robots` did: the tool could be told to fetch what a host asks
-it not to fetch, at whatever rate the machine managed, and offered no way to slow down.
-
-The gate opened at Nari's decision, against the argument that a movable gate is not a gate. The
-answer is the last test in this file: whatever the thresholds are set to, the result carries them,
-so a run that passed on a lowered gate cannot be quoted as though it had passed on the shipped one.
+Whatever the gate thresholds are set to, the result carries them, so a run that passed on a lowered
+gate cannot be quoted as though it had passed on the shipped one.
 """
 import os
 import sys
@@ -80,8 +75,7 @@ def test_each_setting_is_offered_on_the_command_line(flag):
 
 
 def test_the_page_budget_reaches_the_engine():
-    """The flag existing is not the flag working. The wiring is what was missing: the same value had
-    been reachable from Python and not from the command line."""
+    """The flag is wired from the command line down to the engine."""
     import inspect
     from langaccess import cli
     assert 'max_pages' in inspect.signature(cli._run).parameters
@@ -97,7 +91,7 @@ def _fake(pages, sufficient):
 
 
 def test_the_shipped_gate_refuses_a_thin_run():
-    """The run that started this: sixteen readings, every one a single page with the clock gone."""
+    """Sixteen readings, every one a single page with the clock gone."""
     got = core.capture_acceptance([_fake(1, False) for _ in range(16)])
     assert got['accepted'] is False
     assert 'under the floor of 4' in got['why']
@@ -111,9 +105,7 @@ def test_the_gate_moves_when_it_is_told_to():
 
 
 def test_a_moved_gate_is_recorded_in_the_result():
-    """The whole defence of a movable gate.
-
-    A run that passed because the thresholds were lowered has to say so in the artifact, so the
+    """A run that passed because the thresholds were lowered has to say so in the artifact, so the
     reader of a result never has to reconstruct how it was invoked to know what it cleared.
     """
     shipped = core.capture_acceptance([_fake(9, True) for _ in range(10)])
@@ -130,7 +122,7 @@ def test_a_moved_gate_is_recorded_in_the_result():
 
 
 def test_the_empty_run_also_records_the_thresholds():
-    """The early return had its own dict and would have been the one branch with nothing on it."""
+    """The early return builds its own dict."""
     got = core.capture_acceptance([_fake(0, False)])
     assert got['accepted'] is False
     assert 'min_median_pages' in got and 'max_thin_share' in got
@@ -146,7 +138,7 @@ def test_set_acceptance_returns_what_it_replaced():
 # --------------------------------------------------------------------------- robots.txt
 def test_ignoring_robots_carries_a_floor_on_the_pause():
     """Overriding a host's stated wish and hammering it are separate acts. The first can have a
-    defence; the second does not, so the code does not let the first happen without the second
+    defense; the second does not, so the code does not let the first happen without the second
     being considered."""
     assert core.IGNORE_ROBOTS_MIN_DELAY > 0
     import inspect

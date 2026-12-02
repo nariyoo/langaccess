@@ -1,23 +1,10 @@
 # -*- coding: utf-8 -*-
-"""One reading as a document about one site, and the three ways a document can lie.
+"""One reading as a document about one site.
 
-`report` is a presentation layer on the pattern of `explain`, `diff` and `review`. Everything it
-renders was written by the audit, and the tests that matter are the ones that hold it to that: it
-moves no verdict, it counts as counted only what `counted_evidence` counted, and it renders no
-document at all over a record that never held a reading.
-
-The three ways the feature could go wrong, each with a test below.
-
-  It could claim more than the reading. A document is the artifact that leaves this project, and a
-  page of headings over a record with nothing in it reads as a finished audit of a site with
-  nothing to find. `test_a_record_that_never_held_a_reading_gets_no_document` is that line.
-
-  It could drop the statement of what it is not. The document is handed to the organization whose
-  site was read, which is exactly where a description gets read as a verdict, so the compliance
-  limit is asserted in BOTH rendered forms and by its words rather than by its presence in a list.
-
-  It could quote without saying where from. A quotation with no address is not checkable, and the
-  only reason to hand somebody this document is that they can go and look.
+`report` is a presentation layer like `explain`, `diff` and `review`. Everything it renders was
+written by the audit: it moves no classification, it counts as counted only what `counted_evidence`
+counted, and it renders no document over a record that never held a reading. The compliance limit
+is asserted in both rendered forms by its words, and every quotation names its address.
 """
 import asyncio
 import json
@@ -55,29 +42,27 @@ def _both(r):
     """The two rendered forms of one reading, for a check that has to hold of each.
 
     Whitespace is collapsed in each, because the plain form wraps a paragraph and the HTML form
-    holds the same paragraph on one line; a sentence that a check looks for by its words would
-    otherwise be found in one form and missed in the other for no reason a reader would notice.
+    holds the same paragraph on one line.
     """
     return {'text': ' '.join(report_text(r).split()), 'html': ' '.join(report_html(r).split())}
 
 
 # ------------------------------------------------------------------ what the document has to carry
 def test_the_document_names_the_class_and_says_what_it_means():
-    """The four words this package uses are its own vocabulary. A document that prints
-    `machine_translate` and stops has handed a reader a token to look up."""
+    """The four class words are this package's own vocabulary, so each is printed with its meaning."""
     r = _audit()
-    assert r.verdict == 'true_multilingual', 'the fixture has to have something to report'
+    assert r.classification == 'true_multilingual', 'the fixture has to have something to report'
     d = report(r)
-    assert d['verdict'] == r.verdict
-    assert d['verdict_meaning'] == CLASS_MEANING[r.verdict]
+    assert d['classification'] == r.classification
+    assert d['classification_meaning'] == CLASS_MEANING[r.classification]
     for form, text in _both(r).items():
-        assert r.verdict in text, form
+        assert r.classification in text, form
         # the sentence itself, not a reference to one somewhere else
         assert 'no browser-side widget produced it' in text, form
 
 
 def test_every_quotation_carries_the_address_it_was_read_at():
-    """The one reason to hand an organization this document is that they can go and check it."""
+    """A quotation with no address is not checkable."""
     d = report(_audit())
     quoted = [f for row in d['languages'] for f in row['findings'] if f['quote']]
     assert quoted, 'the fixture produced a finding and the document has to quote it'
@@ -89,8 +74,7 @@ def test_every_quotation_carries_the_address_it_was_read_at():
 
 
 def test_the_languages_are_reported_one_at_a_time_with_both_axes_named():
-    """A single summary hides the shape this instrument exists to see: Spanish an organization
-    wrote beside Vietnamese a widget produced."""
+    """Spanish an organization wrote beside Vietnamese a widget produced, not a single summary."""
     d = report(_audit())
     rows = {row['language']: row for row in d['languages']}
     assert 'Spanish' in rows
@@ -114,9 +98,9 @@ def test_the_rules_that_decided_it_are_named_by_number_and_by_heading():
 
 def test_the_search_behind_the_reading_is_reported_and_an_absence_says_so():
     """`english_only` is the one class that asserts an absence, and an absence claim is worth what
-    the search behind it was worth. The document says which of the two it is holding."""
+    the search behind it was worth."""
     r = _audit({'https://x.org/': _page(_HOME_TEXT)})
-    assert r.verdict == 'english_only'
+    assert r.classification == 'english_only'
     d = report(r)
     assert d['reading']['absence_claim'] is True
     assert d['reading']['pages_read'] == r.read_quality['pages_read']
@@ -132,8 +116,7 @@ def test_the_search_behind_the_reading_is_reported_and_an_absence_says_so():
 
 
 def test_the_date_and_the_version_are_on_the_document():
-    """A reading describes one site at one moment under one rule set, and a document with neither
-    on it is a reading somebody will still be quoting in three years."""
+    """A reading describes one site at one moment under one rule set."""
     r = _audit()
     d = report(r)
     assert d['audited_at'] == r.audited_at and d['audited_at']
@@ -158,9 +141,8 @@ def test_the_addresses_the_document_can_name_are_described_as_the_set_they_are()
 
 # ------------------------------------------------------------------ the statement of what it is not
 def test_both_forms_carry_the_compliance_limit_in_its_own_words():
-    """The wording of this one matters more than anything else in the package: a document handed to
-    an organization is where a description gets read as a verdict. Asserted by its words, so that
-    dropping the sentence and keeping the heading fails."""
+    """A document handed to an organization is where a description gets read as a classification. Asserted
+    by its words, so that dropping the sentence and keeping the heading fails."""
     r = _audit()
     d = report(r)
     assert [lim['heading'] for lim in d['limits']] == [h for h, _ in LIMITS]
@@ -176,9 +158,8 @@ def test_both_forms_carry_the_compliance_limit_in_its_own_words():
 
 
 def test_no_heading_in_the_rendered_document_carries_a_verb(tmp_path):
-    """A heading names; it does not narrate. The rule applies to every heading this package prints
-    where a stranger will read it, and every conditional section is rendered here, because a
-    heading that only appears on an unsettled or a re-judged reading is the one that escapes."""
+    """A heading names; it does not narrate. Every conditional section is rendered here, so headings
+    that appear only on an unsettled or a re-judged reading are checked too."""
     verbs = re.compile(r'\b(is|are|was|were|has|have|can|could|should|will|shows?|makes?|means?|'
                        r'gives?|tells?|says?|does|do|be|been|being|read|reads)\b', re.I)
     for heading, _statement in LIMITS:
@@ -187,7 +168,7 @@ def test_no_heading_in_the_rendered_document_carries_a_verb(tmp_path):
     path = tmp_path / 'run.jsonl'
     LA._store_result(str(path), _audit(keep_pages=True))
     seen = set()
-    for r in (_audit(), LA.Result(url='https://x.org/', verdict='unreachable', note='bot wall'),
+    for r in (_audit(), LA.Result(url='https://x.org/', classification='unreachable', note='bot wall'),
               LA.rejudge(str(path), 'https://x.org/')):
         html = report_html(r)
         for heading in re.findall(r'<h[123][^>]*>(.*?)</h[123]>', html, re.S):
@@ -201,26 +182,25 @@ def test_no_heading_in_the_rendered_document_carries_a_verb(tmp_path):
 
 # ------------------------------------------------------------ the line this feature must not cross
 def test_a_record_that_never_held_a_reading_gets_no_document():
-    """This project's most frequent bug is a stage that produced nothing and reported success. A
-    per-site document is the shape that invites it, because a site with nothing found and a row
-    nobody filled in render the same way unless one of them is made to fail."""
+    """A site with nothing found and a row nobody filled in would render the same way unless one of
+    them is made to fail."""
     with pytest.raises(NothingToReport):
         report(LA.Result(url=''))
     with pytest.raises(NothingToReport):
-        report({'url': 'https://x.org/', 'verdict': '', 'evidence': [], 'languages': [],
+        report({'url': 'https://x.org/', 'classification': '', 'evidence': [], 'languages': [],
                 'read_quality': {}})
     # and a site that was genuinely not read IS a reading, and gets a document that says so
-    d = report(LA.Result(url='https://x.org/', verdict='unreachable', note='bot wall'))
-    assert d['verdict'] == 'unreachable'
+    d = report(LA.Result(url='https://x.org/', classification='unreachable', note='bot wall'))
+    assert d['classification'] == 'unreachable'
     assert 'bot wall' in report_text(d)
-    assert 'nothing established' in d['verdict_meaning']
+    assert 'nothing established' in d['classification_meaning']
 
 
 def test_a_document_never_renders_an_empty_section():
     """The count a caller can assert on and the document a reader gets are the same list, so a
     section cannot be announced and then come out blank."""
     for r in (_audit(), _audit({'https://x.org/': _page(_HOME_TEXT)}),
-              LA.Result(url='https://x.org/', verdict='unreachable', note='bot wall')):
+              LA.Result(url='https://x.org/', classification='unreachable', note='bot wall')):
         d = report(r)
         assert d['sections'], 'every reading has at least the class, the search and the limits'
         assert ('evidence' in d['sections']) == bool(d['findings_total'])
@@ -228,8 +208,8 @@ def test_a_document_never_renders_an_empty_section():
         assert 'limits' in d['sections'] and 'classification' in d['sections']
 
 
-def test_which_findings_were_counted_comes_from_the_function_the_verdict_used():
-    """Not a second copy of the counting rule. If `counted_evidence` changes, this changes with it."""
+def test_which_findings_were_counted_comes_from_the_function_the_classification_used():
+    """Not a second copy of the counting rule: if `counted_evidence` changes, this changes with it."""
     r = _audit()
     d = report(r)
     counted = {(LA._ev_url(e), LA._ev_lang(e))
@@ -247,8 +227,8 @@ def test_a_finding_the_classification_set_aside_is_shown_and_marked():
     dropping the quote hides the reason the class came out as it did."""
     old = LA.Evidence('inline_text', 'https://x.org/gallery/2019/', 'aviso en espanol', 'Spanish',
                       rules=[6, 8, 10, 9])
-    r = LA.Result(url='https://x.org/', verdict='english_only', evidence=[old],
-                  rules=LA.verdict_rules([old], ''))
+    r = LA.Result(url='https://x.org/', classification='english_only', evidence=[old],
+                  rules=LA.classification_rules([old], ''))
     d = report(r)
     rows = {row['language']: row for row in d['languages']}
     assert rows['Spanish']['findings'][0]['counted'] is False
@@ -258,8 +238,7 @@ def test_a_finding_the_classification_set_aside_is_shown_and_marked():
 
 
 def test_reporting_a_result_changes_nothing_about_it():
-    """A presentation layer that mutated the reading it presents would be a classification change
-    wearing a document's clothes."""
+    """The report mutates nothing on the Result."""
     r = _audit()
     before = json.dumps(r.to_dict(), ensure_ascii=False, sort_keys=True)
     report_text(r)
@@ -282,8 +261,7 @@ def test_the_document_is_json_serialisable_and_renders_from_the_dict():
 
 # ------------------------------------------------------------------------------ the HTML form
 def test_the_html_document_fetches_nothing_from_anywhere():
-    """It is opened from an attachment, from a shared drive and from a machine with no network. A
-    stylesheet or a font fetched from somewhere else makes it a page that is sometimes readable."""
+    """It is opened from attachments, shared drives and machines with no network."""
     html = report_html(_audit())
     assert html.startswith('<!doctype html>') and html.rstrip().endswith('</html>')
     assert '<link' not in html.lower(), 'no external stylesheet'
@@ -296,26 +274,24 @@ def test_the_html_document_fetches_nothing_from_anywhere():
 
 
 def test_the_html_escapes_what_a_site_put_on_its_own_page():
-    """The quotations are somebody else's markup, and a document that pastes them through is a
-    document that renders whatever the site wrote."""
+    """The quotations are somebody else's markup."""
     ev = LA.Evidence('inline_text', 'https://x.org/es', '<script>alert("hola")</script> aviso',
                      'Spanish', rules=[6, 8, 10, 9])
-    r = LA.Result(url='https://x.org/', verdict='true_multilingual', languages=['Spanish'],
-                  evidence=[ev], rules=LA.verdict_rules([ev], ''))
+    r = LA.Result(url='https://x.org/', classification='true_multilingual', languages=['Spanish'],
+                  evidence=[ev], rules=LA.classification_rules([ev], ''))
     html = report_html(r)
     assert '<script>alert' not in html
     assert '&lt;script&gt;alert' in html
 
 
 def test_a_quotation_is_held_to_the_length_the_document_prints():
-    """Bounded by QUOTE_CHARS, and cut at a word. The bound used to be exact, which is what a bare
-    slice gives, and a bare slice is what left one demo reading opening inside a Korean word; the
-    quote now travels back to the nearest space, so it ends at or just under the bound."""
+    """Bounded by QUOTE_CHARS, and cut at a word: the quote travels back to the nearest space, so it
+    ends at or just under the bound."""
     long_quote = 'aviso ' * 400
     ev = LA.Evidence('inline_text', 'https://x.org/es', long_quote, 'Spanish',
                      rules=[6, 8, 10, 9])
-    r = LA.Result(url='https://x.org/', verdict='true_multilingual', languages=['Spanish'],
-                  evidence=[ev], rules=LA.verdict_rules([ev], ''))
+    r = LA.Result(url='https://x.org/', classification='true_multilingual', languages=['Spanish'],
+                  evidence=[ev], rules=LA.classification_rules([ev], ''))
     got = report(r)['languages'][0]['findings'][0]['quote']
     assert len(got) <= QUOTE_CHARS
     assert len(got) > QUOTE_CHARS - LA.QUOTE_SNAP, 'the cut travelled further than it may'
@@ -324,15 +300,14 @@ def test_a_quotation_is_held_to_the_length_the_document_prints():
 
 # ------------------------------------------------------------ a hand coding and a re-judged capture
 def test_a_reading_a_person_settled_says_so():
-    """A hand verdict wins over the machine's, and a document presenting it as an instrument
-    reading would be this package taking credit for a person's judgement."""
+    """A hand classification wins over the machine's and is not presented as an instrument reading."""
     entry = {'mechanism': HAND_CODING, 'url': 'https://x.org/', 'quote': 'clicked the control',
-             'language': '', 'machine_verdict': 'english_only', 'machine_languages': [],
-             'human_verdict': 'machine_translate', 'coder': 'NY', 'coded_at': '2026-08-05'}
-    r = {'url': 'https://x.org/', 'verdict': 'machine_translate', 'languages': [],
+             'language': '', 'machine_classification': 'english_only', 'machine_languages': [],
+             'human_classification': 'machine_translate', 'coder': 'NY', 'coded_at': '2026-08-05'}
+    r = {'url': 'https://x.org/', 'classification': 'machine_translate', 'languages': [],
          'evidence': [entry], 'read_quality': {'pages_read': 4, 'sufficient': True}}
     d = report(r)
-    assert d['hand_coded']['machine_verdict'] == 'english_only'
+    assert d['hand_coded']['machine_classification'] == 'english_only'
     assert d['hand_coded']['coder'] == 'NY'
     for form, text in _both(r).items():
         assert 'A person settled this reading' in text, form
@@ -342,8 +317,7 @@ def test_a_reading_a_person_settled_says_so():
 
 
 def test_a_re_judged_capture_names_what_it_could_not_carry(tmp_path):
-    """What a stored capture cannot reproduce is the first thing a reader of one has to know, and a
-    document is the form of the reading most likely to be read years later."""
+    """What a stored capture cannot reproduce is the first thing a reader of one has to know."""
     path = tmp_path / 'run.jsonl'
     LA._store_result(str(path), _audit(keep_pages=True))
     again = LA.rejudge(str(path), 'https://x.org/')
@@ -355,9 +329,9 @@ def test_a_re_judged_capture_names_what_it_could_not_carry(tmp_path):
 
 
 def test_a_reading_this_package_could_not_settle_says_which_and_why():
-    """`review` puts that sentence in front of a coder. A reader of the document needs it for the
-    same reason, and reading a queued site's document as a settled one is the misreading."""
-    r = LA.Result(url='https://x.org/', verdict='unreachable', note='bot wall')
+    """The sentence `review` puts in front of a coder, so a queued site's document is not read as a
+    settled one."""
+    r = LA.Result(url='https://x.org/', classification='unreachable', note='bot wall')
     d = report(r)
     assert d['unsettled_kind'] == 'unread'
     assert 'nothing is established' in d['unsettled_reason']
@@ -366,12 +340,11 @@ def test_a_reading_this_package_could_not_settle_says_which_and_why():
 
 
 def test_a_stored_json_row_is_reported_without_being_re_judged():
-    """A census has the dict it wrote and no Result object, which is the ordinary case for this
-    command: a document is asked for long after the run."""
+    """A census has the dict it wrote and no Result object."""
     live = _audit()
     row = json.loads(json.dumps(live.to_dict(), ensure_ascii=False))
     d = report(row)
-    assert d['url'] == live.url and d['verdict'] == live.verdict
+    assert d['url'] == live.url and d['classification'] == live.classification
     assert any(row['language'] == 'Spanish' for row in d['languages'])
 
 
@@ -432,11 +405,11 @@ def test_every_address_in_a_run_gets_its_own_document_and_none_is_lost(tmp_path,
 
     run = tmp_path / 'run.jsonl'
     LA._store_result(str(run), _audit())
-    LA._store_result(str(run), LA.Result(url='https://y.org/', verdict='english_only',
+    LA._store_result(str(run), LA.Result(url='https://y.org/', classification='english_only',
                                          read_quality=LA.read_quality_of(4)))
     # a row that never held a reading, which has to be named rather than quietly not written
     with open(run, 'a', encoding='utf-8') as fh:
-        fh.write(json.dumps({'url': 'https://z.org/', 'verdict': ''}) + '\n')
+        fh.write(json.dumps({'url': 'https://z.org/', 'classification': ''}) + '\n')
     where = tmp_path / 'docs'
     where.mkdir()
     assert CLI.main(['report', str(run), '--all', '--dir', str(where)]) == CLI.EXIT_OK
@@ -451,7 +424,7 @@ def test_a_run_of_records_that_hold_no_reading_writes_nothing_and_says_so(tmp_pa
     from langaccess import cli as CLI
 
     run = tmp_path / 'run.jsonl'
-    run.write_text(json.dumps({'url': 'https://z.org/', 'verdict': ''}) + '\n', encoding='utf-8')
+    run.write_text(json.dumps({'url': 'https://z.org/', 'classification': ''}) + '\n', encoding='utf-8')
     where = tmp_path / 'docs'
     where.mkdir()
     assert CLI.main(['report', str(run), '--all', '--dir', str(where)]) == CLI.EXIT_NOTHING
@@ -464,7 +437,7 @@ def test_two_addresses_of_one_site_do_not_land_on_one_file(tmp_path, capsys):
 
     run = tmp_path / 'run.jsonl'
     for u in ('https://x.org/one/', 'https://x.org/two/', 'https://x.org/one'):
-        LA._store_result(str(run), LA.Result(url=u, verdict='english_only',
+        LA._store_result(str(run), LA.Result(url=u, classification='english_only',
                                              read_quality=LA.read_quality_of(4)))
     where = tmp_path / 'docs'
     where.mkdir()
@@ -482,11 +455,10 @@ def test_an_address_the_run_does_not_hold_is_a_usage_error(tmp_path):
     assert got.value.code == CLI.EXIT_USAGE
 
 def test_every_published_class_has_a_meaning_sentence():
-    """The renderer looks the verdict up with .get and an absent class prints a class name with no
-    meaning at all, in the document handed to an organization. The two vocabularies are one
-    decision, so they are asserted equal rather than trusted to agree."""
+    """The renderer looks the classification up with .get, so an absent class would print with no meaning.
+    The two vocabularies are asserted equal."""
     from langaccess.report import CLASS_MEANING
-    from langaccess.review import VERDICTS
-    assert set(CLASS_MEANING) == set(VERDICTS)
+    from langaccess.review import CLASSIFICATIONS
+    assert set(CLASS_MEANING) == set(CLASSIFICATIONS)
     for k, v in CLASS_MEANING.items():
         assert isinstance(v, str) and len(v) > 40, k

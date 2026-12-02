@@ -12,11 +12,11 @@ readme = "README.md"
 license = "MIT"
 # The code is MIT and one shipped file is not. `src/langaccess/data/lid.176.ftz` is fastText's
 # lid.176 model, distributed by its authors under CC-BY-SA 3.0, and until 2026-08-07 the only
-# licence text in the built metadata was the MIT LICENSE, so a wheel carried a CC-BY-SA file with
+# license text in the built metadata was the MIT LICENSE, so a wheel carried a CC-BY-SA file with
 # no CC-BY-SA notice and no attribution line anywhere a packager reads. Both patterns are listed
 # because naming `license-files` replaces hatchling's default, which was finding LICENSE on its
 # own; drop it from the list and the MIT text leaves the distribution. Everything matched here is
-# copied into `<dist-info>/licenses/`, which is where `pip` and the licence scanners look.
+# copied into `<dist-info>/licenses/`, which is where `pip` and the license scanners look.
 license-files = ["LICENSE", "LICENSES/*.txt"]
 authors = [
     { name = "Nari Yoo", email = "nariyoo@umich.edu" },
@@ -41,7 +41,7 @@ classifiers = [
     # No `License ::` classifier. `license = "MIT"` above is the PEP 639 SPDX expression, and it and
     # the classifier are mutually exclusive: a distribution carrying both is refused at upload. The
     # 0.1.0 built on 2026-08-07 carried both, and TestPyPI accepted it, so the rehearsal did not
-    # catch what the real index would have. The licence is not lost by removing this line; it is in
+    # catch what the real index would have. The license is not lost by removing this line; it is in
     # `License-Expression: MIT` and in the two `License-File` entries of the built metadata.
     "Operating System :: OS Independent",
     "Topic :: Internet :: WWW/HTTP :: Indexing/Search",

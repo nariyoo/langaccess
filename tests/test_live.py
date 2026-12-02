@@ -1,14 +1,10 @@
 # -*- coding: utf-8 -*-
 """Browser-and-network tests for langaccess.
 
-Everything here launches a real headless browser and makes real HTTP requests, unlike
-tests/test_core.py, which is pure functions only. Marked `live` and skipped by default (see the
-`addopts = -m "not live"` default in pyproject.toml). Run explicitly with:
+Each case launches headless Chromium, and some fetch from the live internet. Marked `live` and
+skipped by default (`addopts = -m "not live"` in pyproject.toml). Run explicitly with:
 
     pytest -m live
-
-Do not run this file as part of routine CI or local development unless you specifically want to
-exercise the browser path; each case launches Chromium and fetches from the live internet.
 """
 import pytest
 
@@ -21,19 +17,17 @@ pytestmark = pytest.mark.live
 def test_audit_returns_a_result_for_a_real_site():
     r = audit('https://www.example.com')
     assert isinstance(r, Result)
-    assert r.verdict in ('english_only', 'machine_translate', 'true_multilingual', 'unreachable')
+    assert r.classification in ('english_only', 'machine_translate', 'true_multilingual', 'unreachable')
 
 
 def test_audit_reports_unreachable_for_a_nonexistent_domain():
     r = audit('https://this-domain-should-not-exist-langaccess-test.invalid')
-    assert r.verdict == 'unreachable'
+    assert r.classification == 'unreachable'
 
 
-# ---------------------------------------------------------------- accuracy pass 3, 2026-07-30
-# The chrome-removal step is JavaScript run against a real DOM, so the fakes in
-# tests/test_engineering.py can only pin the wiring around it. `_CHROME_DOC` runs the script itself,
-# on a document written to look like the case it exists for: a locale page whose whole text is a skip
-# link, a navigation bar, a link list and a footer, with one paragraph of the site's own underneath.
+# ---------------------------------------------------------------- chrome removal
+# The chrome-removal step is JavaScript, so it needs a real DOM. `_CHROME_DOC` is a locale page made
+# of a skip link, a navigation bar, a link list and a footer, with one paragraph of its own.
 _CHROME_DOC = '''<!doctype html><html><head><title>Centre</title></head><body>
 <a class="skip-link" href="#main">Passer au contenu principal</a>
 <header><div>ACCUEIL</div></header>
@@ -69,12 +63,12 @@ def _chrome_free(doc):
 
 def test_the_chrome_removal_script_takes_out_the_furniture_and_leaves_the_page():
     whole, main, after = _chrome_free(_CHROME_DOC)
-    assert 'PRENDRE CONTACT' in whole                  # it was there to begin with
+    assert 'PRENDRE CONTACT' in whole
     assert 'KEEP THIS PARAGRAPH' in main
     for furniture in ('Passer au contenu principal', 'ACCUEIL', 'PRENDRE CONTACT',
                       'NOS SERVICES POUR LES FAMILLES', 'Qui sommes nous', 'Tous droits reserves'):
         assert furniture not in main, furniture
-    # and the page is put back, because the language switcher lives in the header on most sites and
+    # the page is restored: the switcher is usually in the header and
     # `_click_language_controls` reads the same DOM afterwards
     assert after == whole
 
@@ -89,29 +83,22 @@ def test_a_page_that_is_all_chrome_reads_as_nothing_rather_than_as_its_menu():
     assert LA.languages_in(main) == []
 
 
-# ---------------------------------------------------------------- the click step, 2026-08-01
+# ---------------------------------------------------------------- the click step
 #
-# `_read` ends by deleting WIDGET_SEL, and on the Google Translate and GTranslate families WIDGET_SEL
-# IS the switcher, so the read that positioned the throwaway context deleted the controls
-# `_click_language_controls` then went looking for. Measured on a live page: two clickable Spanish
-# candidates before the strip and none after.
+# `_read` deletes WIDGET_SEL, which on Google Translate and GTranslate is the switcher itself, so the
+# positioning read must not strip before `_click_language_controls` runs. Skipping the strip alone is
+# not enough: the click step reads the page it lands on unstripped, and the widget's menu of language
+# autonyms must not be read as the organization writing in those languages.
 #
-# Skipping the strip there and doing nothing else would be worse than the defect. The click step
-# reads the page it lands on and hands it to `languages_in` with nothing taken out, so the widget's
-# own menu, which is a list of language autonyms, would be read as the organization writing in those
-# languages, which is the reading the strip was added to stop.
-#
-# Both halves need a real DOM: the strip is JavaScript that removes nodes, the click is a click, and
-# the fakes in tests/test_engineering.py can only pin the wiring around them. These two documents are
-# served to a real browser through Playwright's own routing, so `base` is a real address the loop can
+# The documents are served through Playwright's routing, so `base` is an address the loop can
 # navigate back to and no request leaves the machine.
 
 _SPANISH = ('Ofrecemos clases de ingles y una despensa de alimentos para las familias de la '
             'comunidad. La oficina esta abierta de lunes a viernes y no es necesario pedir una '
             'cita para recibir ayuda con los formularios de inmigracion.')
 
-# A Google Translate gadget with its language list open. The four controls are the nodes a visitor
-# clicks and they sit inside `#google_translate_element`, which is the first selector in WIDGET_SEL.
+# A Google Translate gadget with its language list open, inside `#google_translate_element`, the
+# first selector in WIDGET_SEL.
 _SWITCHER_DOC = (
     '<!doctype html><html><head><title>Community Center</title></head><body>'
     '<div id="google_translate_element" class="skiptranslate">'
@@ -127,9 +114,8 @@ _SWITCHER_DOC = (
     '<script>document.getElementById("es").addEventListener("click",function(){'
     'document.getElementById("b").textContent="' + _SPANISH + '";});</script></body></html>')
 
-# The other side. The widget's menu names languages in their own languages and carries the widget's
-# own instruction line, and the page the control produces is English: the widget is installed and it
-# translated nothing. The Cyrillic here is the widget speaking, so no language may be read off it.
+# A widget menu of autonyms and an instruction line, and a control that leaves the page English.
+# The Cyrillic is the widget's own text, so no language may be read off it.
 _MENU_DOC = (
     '<!doctype html><html><head><title>Center</title></head><body>'
     '<div id="google_translate_element" class="skiptranslate">'
@@ -154,12 +140,11 @@ _FIXTURE_BASE = 'https://fixture.test/'
 
 
 def _clicked(doc, strip_first):
-    """The audit's click path over a real DOM. `strip_first` is the defect: True is the ordering
-    that deleted the switcher before the click step looked for it, False is the fixed one.
+    """The audit's click path over a real DOM. `strip_first=True` deletes the switcher before the
+    click step; False is the audit's order.
 
-    Returns what the click step found, the collapsed home text it was given to compare against, and
-    whether the widget is back in the page after the loop, which is the claim that the navigation at
-    the end of the loop restores it for the next candidate.
+    Returns what the click step found, the home text it compared against, and whether the widget is
+    back in the page after the loop.
     """
     import asyncio
 
@@ -176,12 +161,10 @@ def _clicked(doc, strip_first):
                                         body=doc)
 
                 await ctx.route('**/*', serve)
-                # the home read, stripped, exactly as the crawl takes it: this is where `home_text`
-                # comes from and the guard inside the loop compares against it
+                # the stripped home read, as the crawl takes it
                 home = await ctx.new_page()
                 home_text = (await LA._read(home, _FIXTURE_BASE))[2]
                 await home.close()
-                # and the throwaway context the controls are clicked in
                 page = await ctx.new_page()
                 await LA._read(page, _FIXTURE_BASE, strip=strip_first)
                 out = (await LA._click_language_controls(page, home_text, _FIXTURE_BASE))[0]
@@ -194,9 +177,8 @@ def _clicked(doc, strip_first):
 
 
 def test_a_google_translate_switcher_is_still_there_to_click_when_the_click_step_runs():
-    """The defect and the fix on one document. With the widget deleted first there is nothing to
-    click and the Spanish the control produces is never seen; with it left in place the control is
-    reached, clicked, and the Spanish page behind it is read."""
+    """With the widget deleted first there is nothing to click; left in place, the control is
+    clicked and the Spanish behind it is read."""
     lost, _home, _back = _clicked(_SWITCHER_DOC, strip_first=True)
     assert lost == [], 'the fixture no longer reproduces the defect it was written for'
 
@@ -204,20 +186,12 @@ def test_a_google_translate_switcher_is_still_there_to_click_when_the_click_step
     assert [(lg, label) for lg, _u, label, _q in found] == [('Spanish', 'Espanol')]
     quote = found[0][3]
     assert quote and quote not in home_text, 'the quote has to come off the page the click produced'
-    # the navigation at the end of the loop reloads `base`, so the widget is served again and the
-    # next candidate has something to click. Confirmed rather than assumed.
+    # the navigation at the end of the loop reloads `base`, so the next candidate has a widget
     assert back, 'the return navigation left the page without its widget'
-    # Known and not asserted as a requirement: `_strip_widget` REMOVES the widget's nodes, so every
-    # element handle taken inside it before the loop is detached once the first candidate has been
-    # tried, and the handles taken before the loop do not survive the navigation back either. One
-    # control per call is what this recovers.
 
 
 def test_no_language_is_read_off_the_widgets_own_menu_after_the_control_is_clicked():
-    """The naive repair, skipping the strip and doing nothing else, reinstates the reading the strip
-    exists to stop one step later: the click step reads the page it lands on with nothing taken out.
-    The menu here is the widget's, the page the control produces is English, and the answer is that
-    the site showed no language."""
+    """The menu is the widget's and the clicked page is English, so no language is found."""
     from langaccess import core as LA
 
     unstripped = ('Russian Выберите язык '
@@ -236,20 +210,13 @@ def test_no_language_is_read_off_the_widgets_own_menu_after_the_control_is_click
     assert back, 'the return navigation left the page without its widget'
 
 
-# ---------------------------------------------------------------- reachability, 2026-08-01
+# ---------------------------------------------------------------- reachability
 #
-# Everything below needs a real DOM. Visibility is layout, opening a collapsed container is a click
-# that runs the page's own script, an <option> has no box of its own, and detaching an element
-# handle is something only a real removal does; the fakes in tests/test_engineering.py can pin the
-# wiring around all of them and none of them themselves.
-#
-# The documents are served to a real browser through Playwright's own routing, so `base` is an
-# address the loop can navigate back to and no request leaves the machine.
+# Visibility, opening a collapsed container, <option> elements and detached handles all need a real
+# DOM.
 
-# GTranslate's classic switcher, which is the shape 12 of the 14 all-hidden sites use:
-# the items sit in a `display:none` box inside a switcher that is drawn, and clicking the drawn part
-# opens the box. The items are `href="#"` links, exactly as `a.nturl` is on the live sites. Four of
-# them, so that the box's own text runs past the label cap and the box is not itself a candidate.
+# GTranslate's classic switcher: `href="#"` items in a `display:none` box that a click on the drawn
+# part opens. Four items, so the box's own text exceeds the label cap and the box is not a candidate.
 _COLLAPSED_DOC = (
     '<!doctype html><html><head><title>Center</title></head><body>'
     '<div class="gtranslate_wrapper"><div class="gt_switcher">'
@@ -270,9 +237,8 @@ _COLLAPSED_DOC = (
     'document.getElementById("b").textContent="' + _SPANISH + '";});'
     '</script></body></html>')
 
-# A switcher built as a <select>, which is what 20 of the 53 sites measured have and what the
-# element query never asked for. The change event is what swaps the page; a click on an <option>
-# is not a thing Chromium does.
+# A switcher built as a <select>. The change event swaps the page; Chromium does not click an
+# <option>.
 _SELECT_DOC = (
     '<!doctype html><html><head><title>Center</title></head><body>'
     '<div id="google_translate_element" class="skiptranslate">'
@@ -285,11 +251,9 @@ _SELECT_DOC = (
     'if(this.value==="es") document.getElementById("b").textContent="' + _SPANISH + '";});'
     '</script></body></html>')
 
-# Two controls that swap nothing, which is the path that leaves the document standing. The page
-# counts the clicks it received in an attribute, because innerText is what the loop compares and a
-# counter that showed up in the text would make every control look like a control that worked. The
-# instruction line is there so that the box holding the two links is too wordy to be a candidate
-# itself, which keeps the count a count of the two controls.
+# Two controls that change nothing. Clicks are counted in an attribute, since a counter in the text
+# would make every control look like it worked. The instruction line makes the box too wordy to be
+# a candidate itself.
 _TWO_DEAD_DOC = (
     '<!doctype html><html><head><title>Center</title></head><body data-clicks="">'
     '<div id="google_translate_element" class="skiptranslate">'
@@ -305,9 +269,8 @@ _TWO_DEAD_DOC = (
 
 
 def _click_step(doc, after=None, whole=False):
-    """The audit's click path over a real DOM, with the positioning read taken the way the crawl
-    takes it. `after` is JavaScript evaluated on the page once the loop has finished, and
-    `whole` asks for the loop's three lists instead of only the controls that worked."""
+    """The audit's click path over a real DOM. `after` is JavaScript evaluated once the loop has
+    finished; `whole` returns the loop's three lists instead of only the controls that worked."""
     import asyncio
 
     from langaccess import core as LA
@@ -338,8 +301,7 @@ def _click_step(doc, after=None, whole=False):
 
 
 def test_a_collapsed_candidate_is_not_visible_before_the_control_is_opened():
-    """The fixture has to reproduce the state it exists for, or the test after it asserts nothing
-    about opening: a language a visitor cannot see, still answering inner_text with its name."""
+    """Fixture check: the item is invisible but still answers inner_text with its name."""
     import asyncio
 
     from langaccess import core as LA
@@ -361,9 +323,7 @@ def test_a_collapsed_candidate_is_not_visible_before_the_control_is_opened():
 
 
 def test_a_language_inside_a_collapsed_switcher_is_reached_by_opening_it():
-    """The candidate is in the page and a click cannot land on it. Before this the click waited its
-    three seconds and gave up; 128 of the 157 candidates on the 53 widget sites of the two
-    development regression frames are in exactly this state."""
+    """A click cannot land on a collapsed candidate until its container is opened."""
     found, home_text, _ = _click_step(_COLLAPSED_DOC)
     assert [(lg, label) for lg, _u, label, _q in found] == [('Spanish', 'Espanol')]
     quote = found[0][3]
@@ -371,28 +331,21 @@ def test_a_language_inside_a_collapsed_switcher_is_reached_by_opening_it():
 
 
 def test_a_switcher_built_as_a_select_is_driven_and_reports_its_language():
-    """An <option> is not rendered and has no box, so it cannot be clicked; the change event is what
-    swaps the page. Twenty of the 53 sites measured carry one, and eighteen of those carry nothing
-    else."""
+    """An <option> has no box and cannot be clicked; the change event swaps the page."""
     found, _home, _ = _click_step(_SELECT_DOC)
     assert [(lg, label) for lg, _u, label, _q in found] == [('Spanish', 'Espanol')]
 
 
 def test_a_second_control_in_the_same_switcher_is_still_there_to_work():
-    """`_strip_widget` REMOVES the widget's nodes, so once one candidate inside it had been tried,
-    every remaining candidate answered `Element is not attached to the DOM`. That only bites on the
-    path that leaves the document standing, which is a control that changed nothing, and exactly
-    there the next control is the one that might work."""
+    """Removing the widget's nodes would detach every remaining candidate after the first, so after
+    a control that changed nothing the next one must still be clickable."""
     found, _home, clicks = _click_step(_TWO_DEAD_DOC, after='() => document.body.dataset.clicks')
     assert found == [], 'neither control changes this page, so neither may report a language'
     assert clicks == 'fr es ', 'the second control was never worked: %r' % clicks
 
 
-# A switcher a visitor can see the shape of and this package cannot work: the language links are
-# hidden and nothing on the page opens them, so `_open_collapsed` has nothing to click and
-# `_click_can_land` keeps answering False. Before 2026-08-08 the loop dropped each one with a bare
-# `continue`: no evidence, no note, no count, and the reading went on to call the site english_only
-# on a search that had skipped the one route most likely to carry the answer.
+# Hidden language links that nothing on the page opens, so `_open_collapsed` has nothing to click
+# and `_click_can_land` answers False. Each such control must be recorded, never silently skipped.
 _STUCK_DOC = (
     '<!doctype html><html><head><title>Center</title></head><body>'
     '<div class="lang" style="display:none">'
@@ -404,29 +357,26 @@ _STUCK_DOC = (
 
 
 def test_a_control_that_cannot_be_worked_is_recorded_instead_of_dropped():
-    """The count is what matters. A control that was clicked and did nothing has been rule 16's
-    observation since 2026-08-06; a control that could not be clicked at all was silence, and the
-    two failures are the same fact about the reading."""
+    """A control that cannot be clicked is recorded, like one that was clicked and did nothing."""
     (worked, dead, stuck), _home, _ = _click_step(_STUCK_DOC, whole=True)
     assert worked == [], 'nothing here can be worked, so nothing may report a language'
     assert dead == [], 'nothing was clicked, so nothing can have been clicked and done nothing'
     labels = [lbl for lbl, _u in stuck]
     assert 'Espanol' in labels and 'Korean' in labels, labels
-    # the wrapper element resolves as a candidate too, on the text of both links; what the record
-    # owes is that the abandoned routes are on it, not that the DOM query is tidy
+    # the wrapper element is a candidate too, so only membership is asserted
     assert all(_u == _FIXTURE_BASE for _lbl, _u in stuck)
 
 
 def test_an_unworkable_control_reaches_the_record_without_moving_the_class():
-    """It travels as an evidence entry with no language, which `counted_evidence` cannot count, so
-    a reader of the record sees the abandoned route and no verdict moves on account of it."""
+    """It is an evidence entry with no language, which `counted_evidence` does not count, so the
+    classification does not change."""
     import asyncio
 
     from langaccess import core as LA
 
     class _Routed:
-        """The real browser, with every context it hands out serving the fixture. `_audit_async`
-        makes its own contexts, so routing one built here would never reach the crawl."""
+        """The real browser, with every context it creates serving the fixture, because
+        `_audit_async` makes its own contexts."""
 
         def __init__(self, b):
             self._b = b
@@ -458,14 +408,12 @@ def test_an_unworkable_control_reaches_the_record_without_moving_the_class():
     assert all(not LA._ev_lang(e) and not LA._ev_recorded(e, 'rules') for e in say), (
         'an entry with a language or a rule number would be counted or would resolve against a '
         'rule that does not cover this')
-    assert r.verdict == 'english_only', 'recording the control may not move the class'
+    assert r.classification == 'english_only', 'recording the control may not move the class'
 
 
 def test_a_widget_whose_control_does_nothing_is_reported_as_an_error_not_an_absence():
-    """End to end over a real browser, on the fixture where both controls are clicked and neither
-    changes the page. Before 2026-08-09 this site came back english_only, which asserts that no
-    other language was found; what the reading establishes is that a widget was there and this
-    client could not get a translation out of it, which is rule 16's class."""
+    """Both controls are clicked and neither changes the page. That shows a widget this client could
+    not obtain a translation from (rule 16), not that no other language exists."""
     import asyncio
 
     from langaccess import core as LA
@@ -497,7 +445,8 @@ def test_a_widget_whose_control_does_nothing_is_reported_as_an_error_not_an_abse
 
     r = asyncio.run(go())
     assert r.machine_translation, 'the fixture has to name a vendor or there is no widget to fail'
-    assert r.verdict == LA.MT_ERROR, r.verdict
+    assert r.classification == 'machine_translate', r.classification
+    assert r.criteria['widget'] == 'broken'
     assert 16 in r.rules and 15 not in r.rules
     assert LA.CONTROL_DEAD_NOTE in r.note
 
@@ -540,13 +489,8 @@ def _widget_texts():
 
 
 def test_hiding_the_widget_reads_the_same_as_removing_it():
-    """What the click loop does to the widget changed from a removal to a hide, and `_read` still
-    removes. The two have to produce the same TEXT or the reading moved, and they do, because
-    inner_text is what the browser lays out and a `display:none` subtree is not laid out.
-
-    `_read`'s own answer is taken here as well, on the same document, so the claim that it is
-    unaffected is measured and not asserted.
-    """
+    """The click loop hides the widget and `_read` removes it; both must give the same text, since
+    a `display:none` subtree is not laid out."""
     whole, removed, hidden, back, read_text, main = _widget_texts()
     assert 'Выберите' in whole, 'the fixture has to carry the widget menu, or this asserts nothing'
     assert removed != whole

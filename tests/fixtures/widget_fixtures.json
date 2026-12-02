@@ -383,7 +383,7 @@
  {
   "id": "widget_marker_no_nonenglish",
   "case": "wf-11",
-  "why": "GTranslate and the Google element both appear, in the RENDERED document only, and not one word of non-English text is in either document. machine_translate, and the verdict names no language. A detector reading only the server response names no widget here at all.",
+  "why": "GTranslate and the Google element both appear, in the RENDERED document only, and not one word of non-English text is in either document. machine_translate, and the classification names no language. A detector reading only the server response names no widget here at all.",
   "matches": [
    {
     "document": "rendered",

@@ -41,11 +41,11 @@
   .opt span{display:block}
 
   .result{border-top:2px solid var(--ink);margin:32px 0 0;padding:18px 0 0;display:none}
-  .verdict{font-size:26px;font-weight:800;letter-spacing:-.02em;margin:0 0 4px}
+  .classification{font-size:26px;font-weight:800;letter-spacing:-.02em;margin:0 0 4px}
   /* The classes are descriptions and not a ranking, so none of them is coloured better
      or worse than another. `unreachable` is greyed because it is the absence of a reading. */
-  .verdict.english_only,.verdict.machine_translate,.verdict.machine_translate_error,.verdict.true_multilingual{color:var(--ink)}
-  .verdict.unreachable{color:var(--muted)}
+  .classification.english_only,.classification.machine_translate,.classification.machine_translate_error,.classification.true_multilingual{color:var(--ink)}
+  .classification.unreachable{color:var(--muted)}
   .said{color:var(--body);margin:0 0 20px;max-width:62ch}
   dl{display:grid;grid-template-columns:150px 1fr;gap:8px 18px;margin:0 0 22px;font-size:15px}
   dt{color:var(--muted)}
@@ -105,7 +105,7 @@
   <p class="status" id="status"></p>
 
   <div class="result" id="r">
-    <p class="verdict" id="verdict"></p>
+    <p class="classification" id="classification"></p>
     <p class="said" id="said"></p>
     <dl>
       <dt>Address read</dt><dd id="url"></dd>
@@ -125,13 +125,13 @@
     <p><b>english_only</b>. No non-English text was found on the routes the instrument follows.
     The claim is an absence claim bounded by those routes, and it is worth what the search behind
     it was worth: every result carries a read-quality record saying how deep that search went,
-    and a thin one goes to a person instead of standing as a verdict.</p>
+    and a thin one goes to a person instead of standing as a classification.</p>
     <p><b>machine_translate</b>. The site offers a translation widget and no non-English text was
     found outside the widget's output. Widgets add language links, <code>/es/</code> paths and in
     some cases <code>hreflang</code> declarations, the same observable signals a site-authored
     translation produces. The two are recorded separately because widget output is not the site's
     own text and is unavailable whenever the widget does not load.</p>
-    <p><b>machine_translate_error</b>. The site carries a translation widget, a control on it was
+    <p><b>machine_translate_error</b> (results written before 1 December 2026; it is now recorded as a widget state under machine_translate). The site carries a translation widget, a control on it was
     operated, and the page did not change. What that establishes is that this automated browser
     could not obtain a translation through the widget on that date; a widget can work in one
     browser and not another, so this is not a finding that the widget is broken for every
@@ -174,7 +174,7 @@ langaccess --deep --timeout 240 --json https://example.org</pre>
     <pre>from langaccess import audit
 
 r = audit('https://example.org', deep=True, timeout=240)
-r.verdict      # english_only | machine_translate | machine_translate_error
+r.classification      # english_only | machine_translate
                #  | true_multilingual | unreachable
 r.languages    # ['Chinese', 'English', 'Spanish']
 r.evidence     # [Evidence(mechanism=..., url=..., quote=..., language=...), ...]</pre>
@@ -253,16 +253,16 @@ r.evidence     # [Evidence(mechanism=..., url=..., quote=..., language=...), ...
       }
       var d = r.body;
       st.textContent = '';
-      document.getElementById('verdict').textContent = d.verdict;
-      document.getElementById('verdict').className = 'verdict ' + d.verdict;
+      document.getElementById('classification').textContent = d.classification;
+      document.getElementById('classification').className = 'classification ' + d.classification;
       document.getElementById('said').textContent =
-        (SAID[d.verdict] || '') + (d.note ? ' (' + d.note + ')' : '');
+        (SAID[d.classification] || '') + (d.note ? ' (' + d.note + ')' : '');
       document.getElementById('url').innerHTML =
         '<a href="' + esc(d.url) + '" target="_blank" rel="noopener">' + esc(d.url) + '</a>';
       // 'none found' and 'none detected' are absence claims, and an unreachable result read
       // nothing to base one on: the site was never opened, so the honest answer is that
       // nothing was read rather than that nothing is there.
-      var unread = d.verdict === 'unreachable';
+      var unread = d.classification === 'unreachable';
       document.getElementById('langs').textContent =
         (d.languages || []).join(', ') || (unread ? 'nothing was read' : 'none found');
       document.getElementById('widget').textContent =

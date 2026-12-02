@@ -1,4 +1,4 @@
-Third-party licence notice for the fastText lid.176 language identification model
+Third-party license notice for the fastText lid.176 language identification model
 
 
 The model file
@@ -32,7 +32,7 @@ Attribution
 
     lid.176.ftz by Facebook AI Research, from
     https://fasttext.cc/docs/en/language-identification.html, used under the Creative Commons
-    Attribution-ShareAlike 3.0 Unported licence, https://creativecommons.org/licenses/by-sa/3.0/.
+    Attribution-ShareAlike 3.0 Unported license, https://creativecommons.org/licenses/by-sa/3.0/.
 
 The file is redistributed byte for byte as it was downloaded, so langaccess distributes the Work
 and not an Adaptation of it, and the ShareAlike condition of section 4(b) has nothing to attach to.
@@ -45,13 +45,13 @@ Text Classification Models", arXiv:1612.03651, 2016. README.md carries the first
 reference [4].
 
 
-Licence boundary
+License boundary
 
 The model file alone is CC-BY-SA 3.0; every line of code in this package is MIT, under the terms in
 LICENSE at the root of the distribution.
 
 
-Full text of the Creative Commons Attribution-ShareAlike 3.0 Unported licence
+Full text of the Creative Commons Attribution-ShareAlike 3.0 Unported license
 
 Retrieved from https://creativecommons.org/licenses/by-sa/3.0/legalcode.txt on 2026-08-07.
 

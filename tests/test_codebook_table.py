@@ -2,12 +2,8 @@
 """The codebook table in README, held to the registry it was generated from.
 
 Every result names the rules that decided it by number, so a reader with a table of results needs
-somewhere those numbers resolve. README carries them. A table typed once and left alone is a
-document that becomes wrong quietly: a rule renamed in `RULES` and not in the README would mislead
-anybody reading a published table, and nothing would fail.
-
-So the block between the two markers is compared against `RULES` row for row, in order, on every
-run. Regenerate it with `scratchpad/write_codebook_table.py` rather than editing it by hand.
+somewhere those numbers resolve. README lists them, and the block between the two markers is
+compared against `RULES` row for row, in order. Regenerate it with `scratchpad/write_codebook_table.py` rather than editing it by hand.
 """
 import io
 import re
@@ -18,9 +14,7 @@ import pytest
 from langaccess.core import RULES
 
 # The README of the repository these tests came from. Run from a copy of `tests/` beside an
-# installed wheel, which is how the suite is run against what a user gets, there is no README to
-# read and these tests skip with the path they wanted rather than failing as though the package
-# were broken.
+# installed wheel there is no README, and these tests skip with the path they wanted.
 README = Path(__file__).resolve().parent.parent / 'README.md'
 if not README.exists():
     pytest.skip('no README.md beside these tests: %s' % README, allow_module_level=True)
@@ -29,8 +23,7 @@ END = '<!-- end codebook -->'
 
 
 def _table_rows():
-    """(number, stage, title, criterion) per row. One table, four columns: five tables sized their
-    columns separately and the same column came out a different width in each."""
+    """(number, stage, title, criterion) per row, from one four-column table."""
     t = io.open(README, encoding='utf-8').read()
     assert BEGIN in t and END in t, 'the codebook markers are gone from README'
     body = t.split(BEGIN, 1)[1].split(END, 1)[0]
@@ -62,17 +55,13 @@ def test_the_rows_run_in_number_order_down_the_page():
 
 
 def test_every_row_names_its_stage():
-    """The stage column replaced five separate tables. A blank cell there leaves a rule with no
-    place in the pipeline the numbering claims to follow."""
+    """A blank cell leaves a rule with no place in the pipeline the numbering follows."""
     for n, stage, _title, _crit in _table_rows():
         assert stage.strip(), 'rule %d has no stage' % n
 
 
 def test_the_stage_column_is_the_stage_the_package_prints():
-    """The table's stage column and `explain.STAGES` are one thing said twice, and for a day they
-    disagreed: the printed headings lost their articles and the generator, which had the same list
-    written out in its own words, kept `The class` and `The evidence and its rung`. The suite stayed
-    green the whole time, because nothing compared them. This does.
+    """The table's stage column and `explain.STAGES` are one thing said twice.
 
     Case is the table's own, since its other columns are sentence case; the words and the grouping
     are not.
@@ -104,8 +93,8 @@ def test_every_rule_is_applied_somewhere_or_says_why_not(n):
 
 @pytest.mark.parametrize('n', sorted(RULES))
 def test_no_title_is_an_oppositional_pair(n):
-    """"A paragraph, not a label" and its kind: the shape this project's writing rules forbid in a
-    heading, and the shape all of these had grown into one at a time."""
+    """"A paragraph, not a label" and its kind: a shape this project's writing rules forbid in a
+    heading."""
     t = RULES[n].title.lower()
     for bad in (', not ', ' rather than ', ' is not ', ' are not ', ' does not '):
         assert bad not in t, 'rule %d is an oppositional pair: %r' % (n, RULES[n].title)

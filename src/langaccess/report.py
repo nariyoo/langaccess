@@ -9,42 +9,30 @@
     print(report_text(r))
     write_report(r, 'example.html')
 
-The other three layers over a reading are for the people who took it. `explain` answers a
-methodologist, `diff` answers a study comparing two runs, and `review` hands a coder a spreadsheet.
-None of the three can be handed to the organization whose site was read, and this module writes the
-document this project keeps being asked for: one site, one page of paper, addressed to a city clerk or a
-hospital's language-access officer who has never heard of this package and has no reason to trust it.
+The other layers over a reading (`explain`, `diff`, `review`) are for the people who took it. This
+module writes a document for the organization whose site was read: one site, one page, addressed to
+a reader such as a city clerk or a hospital's language-access officer who has never heard of this
+package.
 
-NOTHING HERE JUDGES A SITE. On the pattern of `explain`, `diff` and `review`: every number, every
-quotation and every class below was written by the audit that produced the reading, and this module
-arranges them. The one function it calls that decides anything is `counted_evidence`, which is the
-same call the verdict made, and `explain` is where the rule statuses come from rather than a second
-copy of them.
+NOTHING HERE JUDGES A SITE. Every number, quotation and class was written by the audit that
+produced the reading. The one deciding function called is `counted_evidence`, the same call the
+classification made, and rule statuses come from `explain`.
 
-WHAT THE DOCUMENT CARRIES, and why each part is not optional. The classification, with a sentence
-saying what that class means, because the five words this package uses are its own vocabulary and
-`machine_translate` is not self-explaining. The languages, one at a time, with the two axes the
-class was derived from, because a site with Spanish its staff wrote and Vietnamese a widget produces
-has one of each and a single summary hides it. The evidence, quoted, each quotation with the address
-it was read at, so that somebody handed a reading can go and check it
-against their own site. The rules that decided it, by number and title. What the crawl read and what
-it did not, because the `english_only` class asserts an ABSENCE and an absence claim is worth what
-the search behind it was worth. The date and the version, because a reading describes one address at
-one moment under one rule set.
+WHAT THE DOCUMENT HOLDS. The classification, with a sentence saying what the class means, since
+`machine_translate` is not self-explaining. The languages one at a time, with the two axes the class
+was derived from, since a site can have staff-written Spanish and widget Vietnamese. The evidence,
+quoted, each quotation with its address, so the reader can check it against their own site. The
+deciding rules, by number and title. What the crawl read and did not, because `english_only`
+asserts an ABSENCE bounded by the search. The date and the version.
 
-WHAT IT STATES ABOUT ITSELF. `LIMITS` is the part of this module to change most carefully. A
-document handed to an organization is exactly where a description gets read as a verdict, and this
+WHAT IT STATES ABOUT ITSELF. `LIMITS` is the part of this module to change most carefully: this
 package makes no determination of compliance with any law, regulation or professional guidance and
-holds no threshold at which a site becomes adequate. That statement is rendered in full in every
-form of the document, at the foot where a reader who has read the finding arrives at it, and it is
-not abbreviated for the plain-text form or dropped from the HTML.
+sets no threshold at which a site becomes adequate. That statement is rendered in full at the foot
+of every form, never abbreviated for plain text or dropped from the HTML.
 
-AN EMPTY DOCUMENT IS AN ERROR. A record with no address, and a record carrying no class, no
-evidence, no languages and no record of the search, is not a site with nothing to report; it is a
-row that never held a reading, and `report` raises `NothingToReport` rather than rendering a page of
-headings over blanks. This project's most frequent bug is a stage that produced nothing and reported
-success, and a per-site document is the shape that invites it, since a site with genuinely nothing
-found and a record that was never filled in render the same way unless one of them is made to fail.
+AN EMPTY DOCUMENT IS AN ERROR. A record with no address, or with no class, evidence, languages or
+record of the search, never held a reading, and `report` raises `NothingToReport` instead of
+rendering headings over blanks that would read as a finished audit.
 """
 import html
 import textwrap
@@ -54,9 +42,8 @@ from .core import (RULES, SUFFICIENCY_NAMES, _snip,
                    AUTHOR_UNKNOWN_WIDGET,
                    SUFF_NONE, SUFF_NOTICE, SUFF_PAGE, SUFF_SECTION, SUFF_TOKEN,
                    counted_evidence, _ev_lang, _ev_mech, _ev_quote, _ev_recorded, _ev_url)
-# One definition of each rather than a second copy that can answer differently. `explain` is where a
-# rule's status is decided, `_field` is how a Result and a stored dict are read through one
-# expression, and `_stopped_by` is the sentence `review` already puts in front of a coder.
+# One definition of each: `explain` decides a rule's status, `_field` reads a Result and a stored
+# dict alike, and `_stopped_by` is the sentence `review` puts in front of a coder.
 from .explain import FIRED, FIRED_UNCOUNTED, _field, explain
 from .review import HAND_CODING, _stopped_by, hand_coding, unsettled_kind, unsettled_reason
 
@@ -64,15 +51,13 @@ from .review import HAND_CODING, _stopped_by, hand_coding, unsettled_kind, unset
 class NothingToReport(ValueError):
     """A record that never held a reading, handed to a function that renders one.
 
-    Raised rather than returned, and raised rather than rendering a document with empty sections in
-    it, because a document is the artifact that leaves this project: a page of headings over blanks
-    reads as a finished audit of a site with nothing to find.
+    Raised, never rendered, because a page of headings over blanks reads as a finished audit of a
+    site with nothing to find.
     """
 
 
-# What each class means, in a sentence somebody who has never used this package can
-# read. The words are the ones README.md settles on, and they belong here rather than in the
-# renderer so that both forms of the document say the same thing.
+# What each class means, in a sentence a stranger to this package can read; the words follow
+# README.md, and live here so both forms of the document say the same thing.
 CLASS_MEANING = {
     'english_only': (
         'No text in a language other than English was found on the pages this reading covered. '
@@ -81,14 +66,10 @@ CLASS_MEANING = {
     'machine_translate': (
         'The site carries a translation widget, and no text in another language was found outside '
         "what that widget produces. A widget rewrites the English page in a reader's browser: the "
-        # The clause here used to read `and no person at the organization has read them`. It said
-        # two things it had no right to. It asserted a fact about the organization's staff that no
-        # crawler observed and that may be false, since somebody may have checked the output. And it
-        # stated, almost word for word, the operative test of a regulatory definition: 45 CFR 92.4
-        # defines machine translation as automated translation "without the assistance of or review
-        # by a qualified human translator". This module's output goes TO the organization, so
-        # in front of a covered entity that sentence reads as a finding under the rule. What the
-        # crawler actually saw is in the replacement.
+        # Do not say that no person at the organization reviewed the text: no crawler observes
+        # that, and it restates the test in 45 CFR 92.4 ("without the assistance of or review by a
+        # qualified human translator"), so in front of a covered entity it would read as a finding
+        # under the rule. State only what the crawler saw.
         'words it shows were not written by the organization, they are unavailable whenever the '
         'widget does not load, and they are produced in the reader\'s browser at the moment of '
         'reading rather than published by the organization.'),
@@ -109,9 +90,8 @@ CLASS_MEANING = {
         'established about the languages the site offers, in either direction.'),
 }
 
-# Who produced the non-English text, in the same register. `unknown_widget` is the one that has to
-# be careful: it is a statement about a control nobody here could name and not a finding about what
-# the control does.
+# Who produced the non-English text, in the same register. `unknown_widget` is a statement about a
+# control nobody here could name, not a finding about what the control does.
 AUTHORSHIP_MEANING = {
     AUTHOR_AUTHORED: (
         'the text was in the document the server sent, and nothing on the page indicated a '
@@ -141,7 +121,7 @@ SUFFICIENCY_MEANING = {
 }
 
 # What each kind of finding is. `translation_plugin` names a tool and no language, which is why a
-# marker on its own carries no reading; see rule 11.
+# marker on its own gives no reading; see rule 11.
 MECHANISM_MEANING = {
     'inline_text': 'a passage in this language, inside a page',
     'translated_page': 'a page written in this language',
@@ -156,10 +136,8 @@ MECHANISM_MEANING = {
     HAND_CODING: 'a reading a person took by hand, recorded beside the reading this package took',
 }
 
-# The two rule states this document reports, and what each means to somebody reading it about their
-# own site. The full five-state table, including the rules a reading says nothing about, is what
-# `langaccess --explain` prints; a document for an organization reports what happened rather than a
-# grid of what did not.
+# The two rule states this document reports. The full five-state table is what
+# `langaccess --explain` prints; a document for an organization reports what happened.
 RULE_STATUS_MEANING = {
     FIRED: 'The rules that decided the classification above',
     FIRED_UNCOUNTED: (
@@ -167,9 +145,8 @@ RULE_STATUS_MEANING = {
         'and is quoted with the rest'),
 }
 
-# The scope statement, rendered in full in every form of the document. The wording is the one
-# README.md settles on, and the ordering is deliberate: the compliance limit first, because it is
-# the one a document handed to an organization is most likely to be read against.
+# The scope statement, rendered in full in every form of the document; wording follows README.md.
+# The compliance limit comes first, since it is the one this document is most likely read against.
 LIMITS = (
     ('The limit of this document',
      'This is a description of what one website presented to a crawler on one day. It is not a '
@@ -196,21 +173,20 @@ LIMITS = (
      'forward: a later question about this site is answered by reading the site again.'),
 )
 
-# How much of a quotation is printed. Longer than the terminal and sheet forms allow, because this
-# document exists to be checked against the site and a reader matching a sentence needs the
-# sentence. The full text of every quotation is on the record the document was rendered from.
+# How much of a quotation is printed: longer than the terminal and sheet forms, because a reader
+# matching a sentence against the site needs the sentence.
 QUOTE_CHARS = 400
 
 # The width the plain-text form wraps a paragraph to.
 TEXT_WIDTH = 92
 
-# What a language with no name is called in the document. A translation-plugin marker is the piece
-# of evidence that names a tool and no language, and it is reported rather than dropped.
+# What a language with no name is called in the document: a translation-plugin marker names a tool
+# and no language, and it is still reported.
 NO_LANGUAGE = '(no language named)'
 
 
 def _findings(n):
-    """`1 finding`, `4 findings`. A count a person reads should not read as a template."""
+    """`1 finding`, `4 findings`."""
     return '%d finding%s' % (n, '' if n == 1 else 's')
 
 
@@ -223,14 +199,12 @@ def _under(row):
 
 def _carries_a_reading(r):
     """Does this record hold a reading at all.
-
     An address plus any one of: a class, a piece of evidence, a language, or a record of the search.
-    A record with none of them is not a site on which nothing was found; it is a row nobody ever
-    filled in, and rendering it produces a document that reads as a finished audit.
+    A record with none of them is a row nobody filled in, not a site on which nothing was found.
     """
     if not str(_field(r, 'url', '') or '').strip():
         return False
-    return bool(str(_field(r, 'verdict', '') or '').strip()
+    return bool(str(_field(r, 'classification', '') or '').strip()
                 or (_field(r, 'evidence', []) or [])
                 or (_field(r, 'languages', []) or [])
                 or (_field(r, 'read_quality', {}) or {}))
@@ -260,9 +234,8 @@ def _languages(x, evidence, counted_ids):
     """Every language this reading has anything to say about, with its findings under it.
 
     The two axes come from `by_language`, which the audit wrote. A language that appears in the
-    evidence and not in `by_language` keeps its findings and reports the axes as unrecorded, rather
-    than having them derived here, because deriving them would be this module reaching a reading of
-    its own.
+    evidence and not in `by_language` keeps its findings and reports the axes as unrecorded; they
+    are never derived here.
     """
     rows, order = {}, []
     for lg, axes in x['by_language'].items():
@@ -292,8 +265,7 @@ def _languages(x, evidence, counted_ids):
         seen.add(key)
         rows[lg]['findings'].append(f)
 
-    # named languages first and alphabetically, with the marker bucket last, because a reader is
-    # looking for a language and not for a plugin name
+    # named languages first and alphabetically, with the marker bucket last
     named = sorted(lg for lg in order if lg != NO_LANGUAGE)
     return [rows[lg] for lg in named + [lg for lg in order if lg == NO_LANGUAGE]]
 
@@ -312,11 +284,10 @@ def _rules(x):
 
 
 def _addresses(r, evidence):
-    """The addresses this document can name, and an honest statement of which set they are.
+    """The addresses this document can name, and a statement of which set they are.
 
     A capture written with `store=` holds every page the crawl read, and those are the addresses. A
-    plain result row does not, and the only addresses on it are the ones its findings were read at,
-    which are a subset of what was read and are reported as such. Nothing is inferred either way.
+    plain result row holds only the addresses its findings were read at, a subset, reported as such.
     """
     pages = _field(r, 'pages', {}) or {}
     if pages:
@@ -332,9 +303,8 @@ def report(r):
     """One reading arranged as the document, as data.
 
     `r` is a Result from `audit` or `rejudge`, or the dict a stored run holds. `report_text` and
-    `report_html` render this same dict, so the two forms cannot disagree about what the reading
-    said. Raises `NothingToReport` for a record that never held a reading; see this module's
-    docstring for why that is an error rather than an empty document.
+    `report_html` render this same dict, so the two forms cannot disagree. Raises `NothingToReport`
+    for a record that never held a reading.
     """
     if not _carries_a_reading(r):
         raise NothingToReport(
@@ -354,8 +324,8 @@ def report(r):
         'url': x['url'],
         'audited_at': x['audited_at'],
         'tool_version': x['tool_version'],
-        'verdict': x['verdict'],
-        'verdict_meaning': CLASS_MEANING.get(x['verdict'], ''),
+        'classification': x['classification'],
+        'classification_meaning': CLASS_MEANING.get(x['classification'], ''),
         'note': x['note'],
         'authorship': x['authorship'],
         'authorship_meaning': AUTHORSHIP_MEANING.get(x['authorship'], ''),
@@ -381,18 +351,17 @@ def report(r):
             'addresses_are': addresses_are,
             'absence_claim': x['absence_claim'],
         },
-        # only ever non-empty on a re-judged capture, and the first thing a reader of one has to see
+        # only non-empty on a re-judged capture, and the first thing its reader has to see
         'unreproducible': x['unreproducible'],
-        # a reading a person settled wins over the machine's, and a document that did not say so
-        # would be presenting a hand coding as an instrument reading
+        # a reading a person settled wins over the machine's, and the document says so
         'hand_coded': None if by_hand is None else {
-            'machine_verdict': str(_ev_recorded(by_hand, 'machine_verdict') or ''),
+            'machine_classification': str(_ev_recorded(by_hand, 'machine_classification') or ''),
             'coder': str(_ev_recorded(by_hand, 'coder') or ''),
             'coded_at': str(_ev_recorded(by_hand, 'coded_at') or ''),
             'note': _ev_quote(by_hand),
         },
         # '' where the package settled the reading; otherwise the sentence `review` puts in front of
-        # a coder, which is the sentence a reader of this document needs for the same reason
+        # a coder
         'unsettled_kind': unsettled_kind(r),
         'unsettled_reason': unsettled_reason(r),
         'limits': [{'heading': h, 'statement': s} for h, s in LIMITS],
@@ -401,8 +370,8 @@ def report(r):
     return doc
 
 
-# The sections a rendered document holds, in order. Computed rather than written into each renderer,
-# so that the count a caller can assert on and the document a reader gets cannot come apart.
+# The sections a rendered document holds, in order, computed once so the count a caller asserts on
+# and the rendered document cannot disagree.
 def _sections(doc):
     out = ['classification']
     if doc['hand_coded']:
@@ -440,8 +409,8 @@ def report_text(r):
         % (d['audited_at'] or 'at an unrecorded time', d['tool_version'] or 'of an unrecorded version'))
 
     out.extend(_heading('Classification'))
-    add('  %s' % d['verdict'])
-    out.extend(_wrap(d['verdict_meaning'] or 'no class this package defines was recorded.'))
+    add('  %s' % d['classification'])
+    out.extend(_wrap(d['classification_meaning'] or 'no class this package defines was recorded.'))
     if d['note']:
         out.extend(_wrap('The reading recorded: %s' % d['note']))
     if d['machine_translation']:
@@ -463,7 +432,7 @@ def report_text(r):
         h = d['hand_coded']
         out.extend(_heading('Hand coding'))
         out.extend(_wrap('A person settled this reading. The class above is theirs; this package '
-                         'had reached %s.' % (h['machine_verdict'] or 'no class')))
+                         'had reached %s.' % (h['machine_classification'] or 'no class')))
         if h['coder'] or h['coded_at']:
             out.extend(_wrap('Coded by %s%s.' % (h['coder'] or 'an unnamed coder',
                                                  ' on %s' % h['coded_at'] if h['coded_at'] else '')))
@@ -507,7 +476,7 @@ def report_text(r):
         for block in d['rules']:
             out.extend(_wrap('%s:' % block['meaning']))
             for rule in block['rules']:
-                # the heading carries the number, so the number is not printed twice
+                # the heading includes the number, so the number is not printed twice
                 out.extend(_wrap(rule['heading'], indent='      '))
 
     if d['unreproducible']:
@@ -532,9 +501,8 @@ def report_text(r):
         out.extend(_wrap('The class above IS a claim of absence. No text in another language was '
                          'found on the addresses below, and the claim covers those addresses and '
                          'no others.'))
-    elif d['verdict'] == 'unreachable':
-        # neither an absence claim nor a finding: nothing was read, and the sentence written
-        # for the other classes said this one rests on something that was found
+    elif d['classification'] == 'unreachable':
+        # neither an absence claim nor a finding: nothing was read
         out.extend(_wrap('The class above is not a claim about the site at all. Nothing was '
                          'read, so nothing is established about the languages it does or '
                          'does not publish, and the line above says how far the attempt got.'))
@@ -557,10 +525,8 @@ def report_text(r):
 
 # ------------------------------------------------------------------------------- the HTML form
 #
-# One file, no request to anywhere. A document handed to an organization is opened from an email
-# attachment, from a shared drive and from a machine with no network, and a stylesheet or a font
-# fetched from somewhere else turns it into a page that is sometimes readable. The type stack is
-# whatever the reader's machine already has.
+# One file, no request to anywhere: it opens the same from an email attachment, a shared drive or a
+# machine with no network. The type stack is whatever the reader's machine has.
 _CSS = """
 :root { color-scheme: light; }
 body { margin: 0; background: #ffffff; color: #16181d;
@@ -575,7 +541,7 @@ p { margin: 0 0 0.75rem; }
 a { color: #16181d; }
 .addr { font-size: 1rem; word-break: break-all; }
 .meta { color: #5a6069; font-size: 0.85rem; margin-bottom: 0.5rem; }
-.verdict { font-size: 1.25rem; font-weight: 700; margin: 0 0 0.5rem; }
+.classification { font-size: 1.25rem; font-weight: 700; margin: 0 0 0.5rem; }
 dl { margin: 0 0 0.75rem; }
 dt { font-weight: 700; margin-top: 0.5rem; }
 dd { margin: 0; }
@@ -597,9 +563,8 @@ def _e(s):
 
 
 def _href(u):
-    """An escaped href only for a scheme a browser should follow from this document; anything
-    else (javascript:, data:) is rendered as inert text, so a crafted stored url cannot become a
-    clickable vector even though every real crawl url is http(s)."""
+    """An escaped href only for a scheme a browser should follow; anything else (javascript:,
+    data:) is rendered as inert text, so a crafted stored url cannot become a clickable vector."""
     s = str(u or '')
     scheme = s.split(':', 1)[0].lower() if ':' in s else ''
     return _e(s) if scheme in ('http', 'https', 'mailto') else ''
@@ -613,8 +578,7 @@ def report_html(r):
     """The document as one HTML file that needs nothing else to render.
 
     `r` is a reading, or the dict `report` returned. No stylesheet, script, font or image is
-    fetched from anywhere: the file opens the same from an attachment, a shared drive and a machine
-    with no network.
+    fetched from anywhere.
     """
     d = r if (isinstance(r, dict) and 'sections' in r) else report(r)
     o = ['<!doctype html>', '<html lang="en">', '<head>', '<meta charset="utf-8">',
@@ -632,8 +596,8 @@ def report_html(r):
            _e(d['tool_version'] or 'of an unrecorded version')))
 
     add('<h2>Classification</h2>')
-    add('<p class="verdict">%s</p>' % _e(d['verdict']))
-    add(_p(d['verdict_meaning'] or 'No class this package defines was recorded.'))
+    add('<p class="classification">%s</p>' % _e(d['classification']))
+    add(_p(d['classification_meaning'] or 'No class this package defines was recorded.'))
     if d['note']:
         add(_p('The reading recorded: %s' % d['note']))
     add('<dl>')
@@ -657,7 +621,7 @@ def report_html(r):
         h = d['hand_coded']
         add('<h2>Hand coding</h2>')
         add(_p('A person settled this reading. The class above is theirs; this package had '
-               'reached %s.' % (h['machine_verdict'] or 'no class')))
+               'reached %s.' % (h['machine_classification'] or 'no class')))
         if h['coder'] or h['coded_at']:
             add(_p('Coded by %s%s.' % (h['coder'] or 'an unnamed coder',
                                        ' on %s' % h['coded_at'] if h['coded_at'] else '')))
@@ -712,7 +676,7 @@ def report_html(r):
             add(_p('%s:' % block['meaning']))
             add('<ul>')
             for rule in block['rules']:
-                # the heading carries the number, so the number is not printed twice
+                # the heading includes the number, so the number is not printed twice
                 add('<li>%s</li>' % _e(rule['heading']))
             add('</ul>')
 
@@ -736,7 +700,7 @@ def report_html(r):
     if q['absence_claim']:
         add(_p('The class above IS a claim of absence. No text in another language was found on '
                'the addresses below, and the claim covers those addresses and no others.'))
-    elif d['verdict'] == 'unreachable':
+    elif d['classification'] == 'unreachable':
         add(_p('The class above is not a claim about the site at all. Nothing was read, so '
                'nothing is established about the languages it does or does not publish, and '
                'the line above says how far the attempt got.'))
@@ -785,8 +749,8 @@ def form_for(path, form=''):
 def write_report(r, path, form=''):
     """Write one document and return how many characters it holds.
 
-    The form is `form` where it is given, and otherwise the one the path's extension asks for. A
-    document that rendered to nothing raises rather than leaving an empty file on disk.
+    The form is `form` where given, otherwise the one the path's extension asks for. A document
+    that rendered to nothing raises instead of leaving an empty file.
     """
     text = render(r, form_for(path, form))
     if not text.strip():

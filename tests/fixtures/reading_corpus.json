@@ -393,7 +393,7 @@
   },
   "plain": {},
   "url": "https://switcher.example/",
-  "why": "A language menu the site draws itself, including one label this package has no name for. It fills switcher_languages and switcher_unresolved and must move no verdict."
+  "why": "A language menu the site draws itself, including one label this package has no name for. It fills switcher_languages and switcher_unresolved and must move no classification."
  },
  {
   "name": "skip_link_target_wrapper",
@@ -677,7 +677,7 @@
   },
   "plain": {},
   "url": "https://unnamedcontrol.example/",
-  "why": "A control whose whole label is the word Translate, with no vendor marker and no non-English text anywhere. The authorship axis has to read unknown_widget and the verdict has to stay exactly where it was, which is the whole of what that value promises: it hands the site to a person and moves no class."
+  "why": "A control whose whole label is the word Translate, with no vendor marker and no non-English text anywhere. The authorship axis has to read unknown_widget and the classification has to stay exactly where it was, which is the whole of what that value promises: it hands the site to a person and moves no class."
  },
  {
   "name": "offsite_alternate_only",
@@ -738,7 +738,7 @@
   "plain": {
    "https://casabuena2.example": "<html><head><title>Casa Buena</title></head><body><section data-section-id=\"100\" data-current-styles=\"{&quot;imageFocalPoint&quot;:{&quot;x&quot;:0.5,&quot;y&quot;:0.5},&quot;backgroundColor&quot;:&quot;white&quot;,&quot;sectionTheme&quot;:&quot;white&quot;,&quot;imageEffect&quot;:&quot;none&quot;,&quot;selector&quot;:&quot;.section-background > img&quot;}\" data-controller=\"SectionWrapperController\" class=\"page-section full-bleed-section\"><p>Casa Buena walks with newly arrived families in the county. Our staff explains how to ask for a clinic appointment, how to enroll children in school and which papers to bring to the housing office. There is a tenant rights class on Thursday afternoons and a free lawyer consultation on the first Monday of every month.</p></section><section data-section-id=\"101\" data-current-styles=\"{&quot;imageFocalPoint&quot;:{&quot;x&quot;:0.5,&quot;y&quot;:0.5},&quot;backgroundColor&quot;:&quot;white&quot;,&quot;sectionTheme&quot;:&quot;white&quot;,&quot;imageEffect&quot;:&quot;none&quot;,&quot;selector&quot;:&quot;.section-background > img&quot;}\" data-controller=\"SectionWrapperController\" class=\"page-section full-bleed-section\"><p>Casa Buena acompana a las familias recien llegadas del condado. Nuestro equipo explica como pedir una cita en la clinica, como inscribir a los ninos en la escuela y que documentos hay que llevar a la oficina de vivienda. Tambien hay una clase de derechos del inquilino los jueves por la tarde y una consulta gratuita con un abogado el primer lunes de cada mes.</p></section></body></html>"
   },
-  "why": "The same leak on a page with real prose on it, which is the commoner half and the one no length floor sees. The Spanish is a whole page of Spanish, and the leaked markup is English-looking attribute text that dilutes it: `language_coverage` falls under PAGE_COVERAGE and the rung drops from a page to a notice. The verdict does not move, which is why a gate over classes alone would not have caught this."
+  "why": "The same leak on a page with real prose on it, which is the commoner half and the one no length floor sees. The Spanish is a whole page of Spanish, and the leaked markup is English-looking attribute text that dilutes it: `language_coverage` falls under PAGE_COVERAGE and the rung drops from a page to a notice. The classification does not move, which is why a gate over classes alone would not have caught this."
  },
  {
   "name": "granicus_lang_update",

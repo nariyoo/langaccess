@@ -1,7 +1,7 @@
 {
   "title": "langaccess",
   "upload_type": "software",
-  "description": "langaccess classifies the language access a website provides. Given an address, it renders the site in a headless browser and fetches the same address again with no scripts run. For each language it finds, it records whether the text is the site's own writing or the output of a translation widget. A widget rewrites the page in the browser and leaves the served document unchanged, so the two readings differ where a widget is at work. Each result names the class, the languages, the URL and quoted text that decided it, the codebook rules applied, a read-quality record and the build that produced it. A verdict can be checked from that record without repeating the crawl. The classification describes the site's text and makes no claim about service quality. Version 0.2.0 reads eleven more languages from their own function words and scripts, refuses addresses that are not web addresses, distinguishes a domain that no longer resolves from a page that could not be read, names the cause of every failed read, and judges a live audit and a stored capture with one reader. Agreement with a 1,992-address gold dataset is reported in LIMITATIONS.md.",
+  "description": "langaccess classifies the language access a website provides. Given an address, it renders the site in a headless browser and fetches the same address again with no scripts run. For each language it finds, it records whether the text is the site's own writing or the output of a translation widget. A widget rewrites the page in the browser and leaves the served document unchanged, so the two readings differ where a widget is at work. Each result names the class, the languages, the URL and quoted text that decided it, the codebook rules applied, a read-quality record and the build that produced it. A classification can be checked from that record without repeating the crawl. The classification describes the site's text and makes no claim about service quality. Version 0.3.0 records four criteria for every site (access, pages in another language, passages, translation widget) and derives one of four classes from them: true_multilingual where the site publishes a page in another language, machine_translate where only a translation widget offers one, english_only, and unreachable. Agreement with browser coding of a held-out sample is reported in the README.",
   "creators": [
     {
       "name": "Yoo, Nari",
@@ -11,7 +11,7 @@
   ],
   "license": "mit",
   "access_right": "open",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "language": "eng",
   "keywords": [
     "language access",
@@ -27,15 +27,15 @@
   ],
   "related_identifiers": [
     {
-      "identifier": "https://github.com/nariyoo/langaccess/tree/v0.2.0",
+      "identifier": "https://github.com/nariyoo/langaccess/tree/v0.3.0",
       "relation": "isSupplementTo",
       "resource_type": "software"
     },
     {
-      "identifier": "https://pypi.org/project/langaccess/0.2.0/",
+      "identifier": "https://pypi.org/project/langaccess/0.3.0/",
       "relation": "isIdenticalTo",
       "resource_type": "software"
     }
   ],
-  "notes": "The code is released under the MIT Licence. One shipped data file is not: src/langaccess/data/lid.176.ftz is fastText's lid.176 language-identification model, distributed by its authors under CC-BY-SA-3.0, and its licence text travels with the distribution in LICENSES/ and in the built metadata. Cite the version that produced your readings: a verdict is the output of one rule set, so a citation that does not name the version has not said which instrument produced its numbers."
+  "notes": "The code is released under the MIT License. One shipped data file is not: src/langaccess/data/lid.176.ftz is fastText's lid.176 language-identification model, distributed by its authors under CC-BY-SA-3.0, and its license text travels with the distribution in LICENSES/ and in the built metadata. Cite the version that produced your readings, since a classification is the output of one rule set."
 }

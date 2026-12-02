@@ -1,37 +1,28 @@
 # -*- coding: utf-8 -*-
-"""How much of the site a language reaches, measured over a stored capture's own pages.
+"""How much of a site a language covers, measured over a stored capture's own pages.
 
-The classes answer whether a language is provided; this answers how far the provision goes, which
-is the completeness question the Website Language Accessibility Checklist raises and no class can
-carry. A site whose Spanish is one page of fifteen and a site whose Spanish mirrors the tree both
-read `true_multilingual`.
+The classes say whether a language is provided; this says how far the provision goes. A site whose
+Spanish is one page of fifteen and a site whose Spanish mirrors the tree both read
+`true_multilingual`.
 
     from langaccess import depth_of, depth_run
     d = depth_of(record)             # one stored capture, from read_store or a Result with pages
     d['pages_read']                  # the denominator, the pages this capture holds
-    d['pages_by_language']           # {'English': 15, 'Spanish': 3, ...}, a page counted for a
-                                     # language when its text carries that language's reading
+    d['pages_by_language']           # {'English': 15, 'Spanish': 3, ...}, a page counted for each
+                                     # language found in its text
     d['share']                       # {'Spanish': 0.2, ...}, against pages_read
     d['against_english']             # {'Spanish': 0.2, ...}, against the English page count,
                                      # absent when no page reads as English
 
-Three properties, stated because each is a decision:
+The measure is over the pages the capture holds, so it inherits the crawl's bounds: a 15-page
+budget, the routes taken, and locale links never fetched (`read_quality['unread_locale_links']`).
+A share of the read pages is not a share of the site.
 
-The measure is over the pages the capture HOLDS, so it inherits every bound of the crawl that
-wrote it: a 15-page budget, the routes the crawl took, and the locale links it never fetched,
-which `read_quality['unread_locale_links']` counts. A share of the read pages is not a share of
-the site, and the field names say which denominator is meant.
+A page counts for a language when `languages_in` finds that language in its text, the same reading
+the classes use. A bilingual page counts for both languages.
 
-A page counts for a language when `languages_in` finds that language in the page's text, the same
-reading the classes rest on, so depth and class can never disagree about what a language is. A
-page counted for two languages counts for both, since a bilingual page is one page of provision
-in each.
-
-No figure of this module has a validation measurement. No coder ever assigned a depth, so there
-is no agreement number to state and none is claimed; the classes carry the validated claim and
-this carries a description beside it. It moves no reading and writes no field: like `contested`,
-it is a layer over a finished record, and a caller who ignores it holds exactly the reading they
-held before.
+Depth has no validation measurement, since no coder assigned one. It writes no field and changes no
+reading.
 """
 import collections
 
@@ -59,17 +50,12 @@ def _pages(r):
 def depth_of(record):
     """One capture's language depth, or None where the record holds no pages to measure.
 
-    None rather than zeros, because a record without pages says nothing about depth and a zero
-    would say the languages reach nothing, which is a different statement.
+    None rather than zeros, because a record without pages says nothing about depth.
 
-    Where the record carries a `languages` field, the count is RESTRICTED to those languages,
-    and the restriction is rule 8 reaching into this module. The audit reads each
-    page with the site's own name excluded, so an organization whose name is written in its
-    community's language does not read as publishing in it; a raw re-read of the stored pages
-    has no way to know that name, and without the restriction this module would report the name's
-    language reaching every page of a site whose class says english_only. The verdict's language
-    list already carries the exclusion, so counting within it keeps the two layers telling one
-    story. A record with no `languages` field is counted unrestricted and says so.
+    Where the record has a `languages` field, counting is restricted to those languages. The
+    audit reads each page with the site's own name excluded (rule 8), which a raw re-read of the
+    stored pages cannot do; without the restriction a name written in a community language would
+    count on every page. A record with no `languages` field is counted unrestricted.
     """
     pages = _pages(record)
     if not pages:
@@ -101,8 +87,7 @@ def depth_run(run):
     """Depth for every record of a run that holds pages, keyed by url, with the skipped counted.
 
     `run` is a path to a JSON-lines store or an iterable of records. Records without pages are
-    counted and named rather than silently absent, this project's most frequent bug being an empty
-    result reported as success.
+    counted and named, never dropped silently.
     """
     records = list(read_store(run)) if isinstance(run, (str, bytes)) else list(run)
     out, skipped = {}, []
